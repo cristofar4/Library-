@@ -35,10 +35,9 @@ export const hang = (f, o = {}) => { const s = sin(f * TAU), c = cos(f * TAU), s
 export const sit = (t, o = {}) => { const s = sin(t * 2.1), s2 = sin(t * 2.1 + PI);   // on a ledge at y=.42, legs dangling
   return pose({ hip: [0, .52, -.05], lean: [.05 + .012 * sin(t * 1.7), 0, 0], squash: 1 + .010 * sin(t * 1.7), fl: [-.16, .02, .30 + .16 * s], fr: [.16, .02, .30 + .16 * s2], fla: [.25 + .3 * s, -.12, 0], fra: [.25 + .3 * s2, .12, 0], kl: [-.1, .7, 1], kr: [.1, .7, 1],
     hl: [-.47, .47, .10], hr: [.47, .47, .10], hls: 'mitt', hrs: 'mitt', el: [-1, .1, -.3], er: [1, .1, -.3], hla: [-.6, 0, 0], hra: [-.6, 0, 0], lid: .20 + .8 * blinkAt(t), ...o }); };
-export const shush = (p, t = 0, o = {}) => { const a = ss(0, .35, p), h = ss(.30, .55, p) * (1 - ss(.86, 1, p));   // brings a finger up and blows
-  const A = pose({ hip: [0, .645, 0], lid: .16 + .84 * blinkAt(t) }), B = pose({ hip: [0, .632, .02], lean: [.13, .05, 0], head: [.10 + .03 * sin(t * 30) * h, -.05, .05], hr: [.055, 1.335 + .008 * sin(t * 34) * h, .70], hrs: 'point', er: [.9, -.55, .35], hra: [0, 1.5, 0],
-    hl: [-.30, .72, .20], el: [-1, 0, -.4], mouth: [.12 + .10 * h, .06, 0], ang: -.30, brow: [-.55, -.38], lid: .30, pupil: .34, squash: 1 - .02 * h });
-  return Object.assign(mix(A, B, a), { hrs: a > .4 ? 'point' : 'mitt' }, o); };
+// one hand keeps the torch where it was, the other brings a finger up to his lips. q: how far it has come up, h: how hard he's blowing
+export const shush = (ps, q, h, t) => mix(ps, { ...ps, hl: [-.22, 1.195 + .006 * sin(t * 34) * h, .60], hls: 'point', hla: [.424, -1.484, 1.425], el: [-1, -.7, .1], head: [.05 + .02 * sin(t * 30) * h, -.18, .04],
+  mouth: [.10 + .10 * h, .05, 0], ang: -.30, brow: [-.55, -.38], lid: .30, pupil: .34 }, q);
 export const inhale = (p, t = 0, o = {}) => { const a = ss(0, 1, p), q = a > .8 ? sin(t * 46) * .012 : 0;
   return mix(pose(), pose({ hip: [q, .68, -.05], lean: [-.24, 0, 0], squash: 1.13, head: [-.30 + q, 0, 0], hairlag: [0, -.8], hl: [-.52, .92, -.10], hr: [.52, .92, -.10], hls: 'grip', hrs: 'grip', el: [-1, 0, -.6], er: [1, 0, -.6], fl: [-.20, .13, .02], fr: [.20, .13, .02], mouth: [.30, .10, 0], lid: 1, brow: [.7, -.2], ...o }), a); };
 export const shout = (p, t = 0, o = {}) => { const a = ss(0, .10, p), k = sin(t * 60) * .014 * a;

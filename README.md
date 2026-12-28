@@ -36,6 +36,15 @@ It’s a static site with no build step, so any static host works (GitHub Pages,
 3. Add its title, author and colour to `js/books.js`.
 4. Run `node tools/check-lines.mjs`. It checks that every quote on the site is really in the book.
 
+## Make the film again
+
+The film isn’t a screen recording. The page is drawn one frame at a time and every frame is saved, so it never stutters. Run this after you change the site and want the film to match:
+
+    npm start                                             # in one terminal
+    SITE=http://localhost:8080 tools/film/make.sh wide    # in another. Use `tall` for the phone version
+
+You need Node with Playwright and its Chromium, ffmpeg, and Python 3 with numpy and opencv-python. Allow an hour or two for each version if there’s no graphics card. If you stop it, run the same command again and it skips the story frames it already has. The cues live in `js/score.js`, and the hand that uses the page is in `tools/film/wide.js` and `tall.js`.
+
 ## Before you launch it as a business
 
 - **Pictures.** The engravings and paintings were found on Pinterest, which rarely says who made them. `assets/cut/sources.json` and `assets/plates/plates.json` list where each one was found, and the site credits them in its footer. Get permission or replace them before you make money from the site.

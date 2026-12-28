@@ -25,8 +25,11 @@ export class Spring { constructor(x = 0, k = 170, c = 16) { this.x = this.to = x
 export function swell(h) {
   const [a, b] = (h.dataset.swell || '100,100').split(',').map(Number), text = h.textContent.trim(); h.setAttribute('aria-label', text); h.textContent = ''; const all = text.replace(/\s/g, '').length; let i = 0; const L = [];
   for (const w of text.split(/\s+/)) { const ws = el('span', 'w'); ws.setAttribute('aria-hidden', 'true'); for (const c of w) { const s = el('span', 'l', c), v = lerp(a, b, all > 1 ? i / (all - 1) : 1); s.v = v; L.push(s); ws.append(s); i++; } h.append(ws, ' '); }
-  const set = (s, v) => { const q = voice(v); s.style.fontWeight = q.wt; s.style.fontStretch = q.st + '%'; }; L.forEach(s => set(s, calm ? s.v : 0)); if (calm) return;
-  // measure once at full volume so nothing jumps when it grows
+  const set = (s, v) => { const q = voice(v); s.style.fontWeight = q.wt; s.style.fontStretch = q.st + '%'; };
+  // it is measured at full volume first and its lines are fixed there, so nothing below it moves while it grows
+  const W = [...h.children], lines = () => { h.querySelectorAll('br').forEach(e => e.remove()); h.style.whiteSpace = ''; const now = L.map(s => s.style.cssText); L.forEach(s => set(s, s.v)); const top = W.map(e => e.offsetTop); L.forEach((s, j) => { s.style.cssText = now[j]; }); W.forEach((e, j) => { if (j && top[j] > top[j - 1] + 4) e.before(el('br')); }); h.style.whiteSpace = 'nowrap'; };
+  h.lines = lines; if (!swell.on) { swell.on = true; const all = () => document.querySelectorAll('[data-swell]').forEach(e => e.lines?.()); let w = innerWidth; addEventListener('resize', () => { if (w !== (w = innerWidth)) all(); }); document.fonts?.ready.then(all); }
+  L.forEach(s => set(s, calm ? s.v : 0)); lines(); if (calm) return;
   once(h, () => { const t0 = performance.now(); const stop = every(() => { const t = (performance.now() - t0) / 1000; let busy = false; L.forEach((s, j) => { const q = cl((t - j * .028) / .75); if (q < 1) busy = true; const e = q <= 0 ? 0 : 1 + 2.2 * (q - 1) ** 3 + 1.2 * (q - 1) ** 2; set(s, cl(s.v * e, 0, 118)); }); if (!busy) stop(); }); }, .4);
 }
 // a little figure from a sprite sheet
