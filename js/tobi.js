@@ -8,32 +8,38 @@ const BASE = new URL('../assets/tobi/', import.meta.url);
 
 /* ------------------------------------------------------------- parts */
 let parts;
-export function loadTobi() {
-  return (parts ??= Promise.all([
-    fetch(new URL('tobi.json', BASE)).then((r) => r.json()),
-    fetch(new URL('tobi.bin', BASE)).then((r) => r.arrayBuffer()),
-  ]).then(([man, bin]) => {
-    const out = {};
-    for (const [k, m] of Object.entries(man)) {
-      const g = new T.BufferGeometry(),
-        p = new Int16Array(bin, m.o[0], m.n * 4),
-        pos = new Float32Array(m.n * 3),
-        nrm = new Float32Array(m.n * 3),
-        n = new Int8Array(bin, m.o[1], m.n * 4);
-      for (let i = 0; i < m.n; i++)
-        for (let j = 0; j < 3; j++) {
-          pos[i * 3 + j] = (p[i * 4 + j] / 32767) * m.s + m.c[j];
-          nrm[i * 3 + j] = n[i * 4 + j] / 127;
-        }
-      g.setAttribute('position', new T.BufferAttribute(pos, 3));
-      g.setAttribute('normal', new T.BufferAttribute(nrm, 3));
-      g.setAttribute('tint', new T.BufferAttribute(new Uint8Array(bin, m.o[2], m.n * 4), 4, true));
-      g.setIndex(new T.BufferAttribute(new Uint16Array(bin, m.o[3], m.i), 1));
-      out[k] = g;
-    }
-    return out;
-  }));
+// the shapes travel as text, because some hosts won't serve a raw binary file
+const unpack = (s) => {
+  const t = atob(s),
+    u = new Uint8Array(t.length);
+  for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i);
+  return u.buffer;
+};
+async function sculpt() {
+  const r = await fetch(new URL('tobi.json', BASE)),
+    { parts: list, data } = await r.json(),
+    bin = unpack(data),
+    out = {};
+  for (const [k, m] of Object.entries(list)) {
+    const g = new T.BufferGeometry(),
+      p = new Int16Array(bin, m.o[0], m.n * 4),
+      pos = new Float32Array(m.n * 3),
+      nrm = new Float32Array(m.n * 3),
+      n = new Int8Array(bin, m.o[1], m.n * 4);
+    for (let i = 0; i < m.n; i++)
+      for (let j = 0; j < 3; j++) {
+        pos[i * 3 + j] = (p[i * 4 + j] / 32767) * m.s + m.c[j];
+        nrm[i * 3 + j] = n[i * 4 + j] / 127;
+      }
+    g.setAttribute('position', new T.BufferAttribute(pos, 3));
+    g.setAttribute('normal', new T.BufferAttribute(nrm, 3));
+    g.setAttribute('tint', new T.BufferAttribute(new Uint8Array(bin, m.o[2], m.n * 4), 4, true));
+    g.setIndex(new T.BufferAttribute(new Uint16Array(bin, m.o[3], m.i), 1));
+    out[k] = g;
+  }
+  return out;
 }
+export const loadTobi = () => (parts ??= sculpt());
 
 /* ------------------------------------------------------------- knitted wool */
 let knitTex;

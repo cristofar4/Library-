@@ -1007,7 +1007,9 @@ Object.assign(Library.prototype, {
         f = t / T1 + hash(j, 7) * 9,
         c = Math.floor(f),
         q = (f - c) * T1;
-      if (!l.cells.length || (!loud && crowd > 0.5 && (tall ? l.row < 3 : l.row > 2 && l.x0 < 2))) continue;
+      // no voices behind the caption. on a short screen its words reach one row lower
+      const hush = tall ? l.row < (this.x.lid < 4.05 ? 4 : 3) : l.row > 2 && l.x0 < 2;
+      if (!l.cells.length || (!loud && crowd > 0.5 && hush)) continue;
       const cell = l.cells[Math.floor(hash(c, j + 11) * l.cells.length)],
         x = cell.g.position.x + cell.c.x,
         y = cell.g.position.y + cell.c.y,

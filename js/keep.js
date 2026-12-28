@@ -12,6 +12,7 @@ export async function keep(blob, filename) {
       } catch (e) {
         if (e?.code === 'declined') return '';
         if (e?.code === 'rate_limited') return 'Give it a moment, then try again.';
+        if (e?.code === 'host_unavailable') return 'This app can’t save files. Open the page in a browser and try again.';
       }
   } else if (window.top === window) {
     const a = el('a');
@@ -23,8 +24,7 @@ export async function keep(blob, filename) {
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     return 'Saved to your downloads.';
   }
-  if (!/^image/.test(blob.type))
-    return 'This page can’t save files where you’re viewing it. Open it in its own window and try again.';
+  if (!/^image/.test(blob.type)) return 'This page isn’t allowed to save files here. The film still plays.';
   // last resort: show the picture so it can be saved by hand
   box ??= (() => {
     const d = el('dialog');

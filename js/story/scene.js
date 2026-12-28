@@ -83,7 +83,7 @@ export class PaperScene {
   say(str, o) {
     const g = this.x.let.say(str, { world: this.w, ...o });
     this.s.add(g);
-    if (o.p) g.position.set(...o.p);
+    if (o.p) g.position.set(o.p[0], Math.min(o.p[1], this.x.lid), o.p[2]);
     return g;
   }
   order(g, n) {

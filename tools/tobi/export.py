@@ -1,4 +1,4 @@
-import numpy as np, json, sys
+import numpy as np, json, sys, base64
 d=np.load('parts.npy',allow_pickle=True).item(); buf=b''; man={}
 for k,m in d.items():
     v=m['v']; c=(v.max(0)+v.min(0))/2; s=float(np.abs(v-c).max()); q=np.round((v-c)/s*32767).astype('<i2'); q=np.c_[q,np.zeros(len(q),'<i2')]
@@ -7,4 +7,4 @@ for k,m in d.items():
     o=[]; 
     for a in(q,n,col,i): o.append(len(buf)); buf+=a.tobytes(); buf+=b'\0'*(-len(buf)%4)
     man[k]=dict(c=[round(float(x),5) for x in c],s=round(s,5),n=len(v),i=len(i),o=o)
-open(sys.argv[1]+'/tobi.bin','wb').write(buf); json.dump(man,open(sys.argv[1]+'/tobi.json','w')); print(len(buf)//1024,'KB')
+json.dump({'parts':man,'data':base64.b64encode(buf).decode()},open(sys.argv[1]+'/tobi.json','w')); print(len(buf)//1024,'KB')

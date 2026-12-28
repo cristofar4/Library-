@@ -19,4 +19,4 @@ node page.cjs "$OUT/floors" $PAGE 115 157 60 0/1 $PHONE
 python3 assemble.py "$OUT/cold" "$OUT/story" "$OUT/hero" "$OUT/floors" "$OUT/film" $W $H
 python3 mix.py "$OUT/hero/fx-0.json" "$OUT/floors/fx-115.json" "$OUT/sounds.json"
 node sound.cjs "$OUT/score.wav" "$OUT/sounds.json" -4 157 1.25
-./encode.sh "$OUT/film" "$OUT/score.wav" "$HERE/../../assets/film/$NAME.mp4" 2850
+./encode.sh "$OUT/film" "$OUT/score.wav" "$HERE/../../assets/film/$NAME.mp4" 3050

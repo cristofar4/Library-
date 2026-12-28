@@ -78,6 +78,7 @@ async function begin() {
   story = new Story(canvas, { lite });
   const dpr = Math.min(devicePixelRatio || 1, lite ? 1.75 : 2);
   story.k = dpr > 1.4 ? 0.8 : 1;
+  const bar = $('#rope .ends');
   let w = 0,
     h = 0;
   const fit = () => {
@@ -86,7 +87,7 @@ async function begin() {
     if (W === w && H === h) return;
     w = W;
     h = H;
-    story.size(W, H, dpr);
+    story.size(W, H, dpr, bar.offsetTop + bar.offsetHeight + 10);
   };
   fit();
   await story.open();
@@ -97,7 +98,7 @@ async function begin() {
     slow = 0,
     n = 0,
     sum = 0,
-    first = true,
+    good = 0,
     ptr = null;
   g = progress();
   stage.addEventListener(
@@ -124,20 +125,7 @@ async function begin() {
         P[2] += (ptr[2] - P[2]) * 0.05;
         story.pointer(P[0], P[1], P[2]);
       }
-      const ok = story.frame(g, t - t0);
-      if (ok && first) {
-        first = false;
-        stage.classList.add('on');
-      }
-      stage.classList.toggle('late', !ok);
-      if (!ok) $('.wait', stage).textContent = 'Fetching the next page…';
-      stage.classList.toggle('mid', g > 0.035 && g < 0.97);
-      const o = cl(1 - (g - 0.006) / 0.022);
-      hero.style.opacity = o;
-      hero.style.visibility = o ? 'visible' : 'hidden';
-      hero.style.transform = `translateY(${(1 - o) * -30}px)`;
-      snd.story(story.now, story.p, story, dt);
-      // keep it smooth: give up pixels before giving up frames
+      // keep it smooth: give up pixels before giving up frames. resizing wipes the picture, so do it before drawing
       sum += dt;
       if (++n === 24) {
         const a = sum / n;
@@ -151,6 +139,19 @@ async function begin() {
           story.apply();
         }
       }
+      // a page that isn't here yet: stay on the last one that is
+      const ok = story.frame(g, t - t0);
+      if (ok) good = g;
+      else story.frame(good, t - t0);
+      stage.classList.add('on');
+      stage.classList.toggle('late', !ok);
+      if (!ok) $('.wait', stage).textContent = 'Fetching the next page…';
+      stage.classList.toggle('mid', g > 0.035 && g < 0.97);
+      const o = cl(1 - (g - 0.006) / 0.022);
+      hero.style.opacity = o;
+      hero.style.visibility = o ? 'visible' : 'hidden';
+      hero.style.transform = `translateY(${(1 - o) * -30}px)`;
+      snd.story(story.now, story.p, story, dt);
     },
     { margin: '0px' },
   );

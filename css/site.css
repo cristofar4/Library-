@@ -494,13 +494,27 @@ h2 .l {
 }
 .wait {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(100lvh - 100svh + 34px);
-  text-align: center;
+  left: 50%;
+  bottom: calc(100lvh - 100svh + 26px);
+  padding: 8px 14px;
+  border-radius: 5px;
+  background: rgba(10, 21, 18, 0.78);
   color: var(--paper);
+  white-space: nowrap;
+  transform: translateX(-50%);
   opacity: 0;
   transition: opacity 0.3s;
+}
+.wait:empty {
+  display: none;
+}
+@media (max-width: 900px) {
+  .wait {
+    left: auto;
+    right: var(--g);
+    bottom: calc(100lvh - 100svh + 88px);
+    transform: none;
+  }
 }
 .stage.late .wait,
 .stage.hold .wait {
@@ -3188,6 +3202,39 @@ main > section#film {
   stroke-width: 7;
   stroke-linejoin: round;
 }
+/* while it loads: the sweep hand from an old film countdown */
+.scr::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 50%;
+  width: clamp(84px, 9vw, 130px);
+  height: clamp(84px, 9vw, 130px);
+  margin: calc(clamp(84px, 9vw, 130px) / -2);
+  border: 5px solid #fff;
+  border-radius: 50%;
+  background: conic-gradient(rgba(255, 255, 255, 0) 8%, rgba(255, 255, 255, 0.8)), rgba(0, 0, 0, 0.6);
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.2s,
+    visibility 0.2s;
+}
+.scr.loading::before {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0.3s;
+  animation: sweep 1s linear infinite;
+}
+@keyframes sweep {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.scr.loading .big,
 .scr.on .big {
   opacity: 0;
   visibility: hidden;

@@ -184,6 +184,7 @@ export class Story {
       lite,
       ptr: { on: 0, nx: 0, ny: 0, x: 0, y: 0 },
       pxu: 80,
+      lid: 5, // words start below this height, so the header never covers them
       tobi: (q) => (this.figs[q] ??= new Tobi(this.ctx.P, { torch: q }).ink()),
     };
     this.S = {
@@ -229,10 +230,11 @@ export class Story {
       await wait();
     }
   }
-  size(w, h, px = 1) {
+  size(w, h, px = 1, head = 0) {
     this.w = w;
     this.h = h;
     this.px = px;
+    this.ctx.lid = 5 - (head / h) * 10;
     this.r.setPixelRatio(1);
     this.apply();
     this.sized = {};

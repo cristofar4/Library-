@@ -56,7 +56,8 @@ export function film({ live }) {
     X = pit.getContext('2d'),
     ok = $('.ok', sec);
   // ---- playing it
-  let idle;
+  let idle,
+    whole = false;
   const awake = () => {
       scr.classList.add('ui');
       clearTimeout(idle);
@@ -64,13 +65,38 @@ export function film({ live }) {
         if (!v.paused && !scr.contains(document.activeElement?.closest?.('.ctl'))) scr.classList.remove('ui');
       }, 2200);
     },
-    play = () => {
+    wait = (on) => scr.classList.toggle('loading', on),
+    play = async () => {
       snd.hush();
-      v.play().catch((e) => {
-        if (e.name !== 'AbortError') ok.textContent = 'The film wouldn’t start. Try once more.';
-      });
+      ok.textContent = '';
+      try {
+        await v.play();
+      } catch (e) {
+        if (e.name === 'AbortError') return;
+        if (e.name === 'NotAllowedError') ok.textContent = 'It’s ready. Press play once more.';
+        else if (whole) ok.textContent = 'The film won’t play in this browser. You can still save it.';
+        else fetchAll();
+      }
+    },
+    // Safari only plays a film that arrives in pieces. If the host can't do that, fetch all of it and play the copy
+    fetchAll = async () => {
+      whole = true;
+      wait(true);
+      ok.textContent = 'Fetching the film…';
+      try {
+        const r = await fetch(`${src}.mp4`);
+        if (!r.ok) throw 0;
+        v.src = URL.createObjectURL(new Blob([await r.blob()], { type: 'video/mp4' }));
+        play();
+      } catch {
+        whole = false;
+        ok.textContent = 'That didn’t download. Check your connection and try again.';
+      }
+      wait(false);
     },
     flip = () => (v.paused ? play() : v.pause());
+  v.addEventListener('waiting', () => wait(true));
+  for (const e of ['playing', 'canplay', 'pause', 'ended', 'error']) v.addEventListener(e, () => wait(false));
   big.onclick = play;
   $('.pp', sec).onclick = flip;
   v.onclick = () => {

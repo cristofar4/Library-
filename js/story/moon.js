@@ -114,8 +114,9 @@ export class Moon extends PaperScene {
           q.fillStyle = '#fff';
           q.fillText(str, pad, ih - pad);
         });
-      const wu = (fw * iw) / m;
-      return this.x.paper.piece(t, wu, ((wu * ih) / iw) * h, iw, ih, {
+      const wu = (fw * iw) / m,
+        hu = ((wu * ih) / iw) * h;
+      const g = this.x.paper.piece(t, wu, hu, iw, ih, {
         world: this.w,
         mode: 3,
         fill,
@@ -126,6 +127,8 @@ export class Moon extends PaperScene {
         shade: '#000000',
         seg: 1,
       });
+      g.up = ((c.measureText(str).actualBoundingBoxAscent + pad - ih / 2) * hu) / ih; // from its middle to the top of the letters
+      return g;
     };
     const full = tall ? W - 0.7 : W * 0.92;
     this.sh = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
@@ -142,6 +145,7 @@ export class Moon extends PaperScene {
       this.order(g, 90 + i);
       return g;
     });
+    this.drop = Math.max(0, this.out[0].yy + this.out[0].up - this.x.lid);
   }
   frame(p, t) {
     const st = this.tick(t),
@@ -234,14 +238,14 @@ export class Moon extends PaperScene {
       n = Math.min(7, Math.floor(q * 8));
     this.sh.forEach((g, i) => {
       g.visible = q > 0 && p < 0.715 && i === n;
-      g.position.set((tall ? 0 : -W * 0.19) + Math.sin(st * 8.3 + i) * 0.02 * n, tall ? 3.0 : 2.35, 1);
+      g.position.set((tall ? 0 : -W * 0.19) + Math.sin(st * 8.3 + i) * 0.02 * n, (tall ? 3.0 : 2.35) - this.drop, 1);
       g.scale.setScalar(1 + 0.06 * Math.sin(((q * 8) % 1) * Math.PI));
     });
     this.out.forEach((g, i) => {
       const k = cl((p - 0.715 - i * 0.012) / 0.035);
       g.visible = k > 0;
       const o = outBack(k);
-      g.position.set(Math.sin(st * 9.1 + i * 2) * 0.06, g.yy + Math.cos(st * 6.3 + i) * 0.06, 1.2);
+      g.position.set(Math.sin(st * 9.1 + i * 2) * 0.06, g.yy - this.drop + Math.cos(st * 6.3 + i) * 0.06, 1.2);
       g.scale.set(lerp(0.3, 1, o), lerp(0.3, 1, o), 1);
       g.rotation.z = (i ? -0.02 : 0.02) + Math.sin(st * 5.1) * 0.008;
     });

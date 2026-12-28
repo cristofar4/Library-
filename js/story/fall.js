@@ -121,12 +121,12 @@ export class Fall extends PaperScene {
     });
     this.me = this.tobi(tall ? 1.32 : 1.72, { w: 3.6, h: 3.6, cy: 1.25 });
     const f = { color: '#fbf6ea', gap: 0.45, dark: 0.5 };
-    this.t1 = this.say('It was deeper than it looked.', {
+    this.t1 = this.say(tall ? 'It was\ndeeper than\nit looked.' : 'It was deeper than it looked.', {
       ...f,
       size: tall ? 0.92 : 1.36,
       wt: 800,
       st: tall ? 87.5 : 100,
-      max: tall ? W - 0.7 : 6.4,
+      ...(tall ? { fit: W - 0.7 } : { max: 6.4 }),
       p: tall ? [-W / 2 + 0.36, 3.95, 0] : [-W / 2 + 0.95, 2.75, 0],
     });
     this.t2 = this.say('OFF WITH HIS HEAD!', {
@@ -140,13 +140,15 @@ export class Fall extends PaperScene {
       lh: 0.9,
       p: tall ? [-W / 2 + 0.3, 4.05, 0] : [W / 2 - 8.3, 3.35, 0],
     });
+    const drop = (tall ? 4.05 : 3.35) - this.t2.position.y;
+    this.low = tall && drop > 0 ? drop + 0.35 : 0; // on a short screen the words sit lower, and so does he
     this.t3 = this.say('said the Queen, to everyone.', {
       ...f,
       size: tall ? 0.34 : 0.46,
       wt: 400,
       st: 87.5,
       max: W,
-      p: tall ? [-W / 2 + 0.34, -0.02, 0] : [W / 2 - 8.2, -3.28, 0],
+      p: tall ? [-W / 2 + 0.34, -0.02 - drop, 0] : [W / 2 - 8.2, -3.28 - drop, 0],
     });
   }
   frame(p, t) {
@@ -226,7 +228,9 @@ export class Fall extends PaperScene {
       q = ss(0.44, 0.56, p);
     m.position.set(
       (tall ? 0 : lerp(W * 0.19, W * 0.06, q)) + 0.28 * Math.sin(t * 0.9),
-      (tall ? -1.65 - 0.6 * ss(0.02, 0.1, p) * (1 - ss(0.4, 0.47, p)) - 1.5 * ss(0.5, 0.6, p) * (1 - ss(0.84, 0.92, p)) : -2.1) +
+      (tall
+        ? -1.65 - 0.6 * ss(0.02, 0.1, p) * (1 - ss(0.4, 0.47, p)) - (1.5 + this.low) * ss(0.5, 0.6, p) * (1 - ss(0.84, 0.92, p))
+        : -2.1) +
         0.3 * Math.sin(t * 0.7 + 1),
       1.8,
     );
