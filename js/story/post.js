@@ -35,10 +35,75 @@ void main(){ vec2 q=(v-.5)*vec2(uAsp,1.)*10.; vec3 c; float far=length(vec2(uAsp
  else c=B(v);
  o=vec4(c,1.); }`;
 export class Post {
-  constructor(r) { this.r = r; const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); this.u = { tA: { value: null }, tB: { value: null }, uRes: { value: new T.Vector2(1, 1) }, uAsp: { value: 1 }, uK: { value: 0 }, uT: { value: 0 }, uGA: { value: 0 }, uGB: { value: 0 }, uR0: { value: 1 }, uExp: { value: 1 }, uKind: { value: 0 }, uC: { value: new T.Vector2() }, uFold: { value: new T.Vector3(1, 0, 0) } };
-    this.m = new T.Mesh(g, new T.ShaderMaterial({ glslVersion: T.GLSL3, depthTest: false, depthWrite: false, uniforms: this.u, vertexShader: 'out vec2 v; void main(){ v=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: FS })); this.m.frustumCulled = false; this.s = new T.Scene(); this.s.add(this.m); this.cam = new T.Camera(); this.rt = {}; }
+  constructor(r) {
+    this.r = r;
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+    this.u = {
+      tA: { value: null },
+      tB: { value: null },
+      uRes: { value: new T.Vector2(1, 1) },
+      uAsp: { value: 1 },
+      uK: { value: 0 },
+      uT: { value: 0 },
+      uGA: { value: 0 },
+      uGB: { value: 0 },
+      uR0: { value: 1 },
+      uExp: { value: 1 },
+      uKind: { value: 0 },
+      uC: { value: new T.Vector2() },
+      uFold: { value: new T.Vector3(1, 0, 0) },
+    };
+    this.m = new T.Mesh(
+      g,
+      new T.ShaderMaterial({
+        glslVersion: T.GLSL3,
+        depthTest: false,
+        depthWrite: false,
+        uniforms: this.u,
+        vertexShader: 'out vec2 v; void main(){ v=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }',
+        fragmentShader: FS,
+      }),
+    );
+    this.m.frustumCulled = false;
+    this.s = new T.Scene();
+    this.s.add(this.m);
+    this.cam = new T.Camera();
+    this.rt = {};
+  }
   // kind: 'film' (linear light, developed later) or 'flat' (paper, already the right colour)
-  target(k, kind) { const id = k + kind, t = this.rt[id] ??= new T.WebGLRenderTarget(4, 4, kind === 'film' ? { type: T.HalfFloatType, samples: 4, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter } : { samples: 0, depthBuffer: false }); if (t.width !== this.W || t.height !== this.H) t.setSize(this.W, this.H); return t; }
-  size(W, H) { this.W = W; this.H = H; this.u.uRes.value.set(W, H); this.u.uAsp.value = W / H; }
-  draw(o) { const u = this.u; u.tA.value = o.a.texture; u.uGA.value = o.a.film ? 1 : 0; u.tB.value = (o.b || o.a).texture; u.uGB.value = (o.b || o.a).film ? 1 : 0; u.uKind.value = o.kind || 0; u.uK.value = o.k || 0; u.uT.value = o.t % 61; if (o.c) u.uC.value.set(...o.c); if (o.r0) u.uR0.value = o.r0; if (o.fold) u.uFold.value.set(...o.fold); u.uExp.value = o.exp ?? 1; this.r.setRenderTarget(o.to || null); this.r.render(this.s, this.cam); }
+  target(k, kind) {
+    const id = k + kind,
+      t = (this.rt[id] ??= new T.WebGLRenderTarget(
+        4,
+        4,
+        kind === 'film'
+          ? { type: T.HalfFloatType, samples: 4, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }
+          : { samples: 0, depthBuffer: false },
+      ));
+    if (t.width !== this.W || t.height !== this.H) t.setSize(this.W, this.H);
+    return t;
+  }
+  size(W, H) {
+    this.W = W;
+    this.H = H;
+    this.u.uRes.value.set(W, H);
+    this.u.uAsp.value = W / H;
+  }
+  draw(o) {
+    const u = this.u;
+    u.tA.value = o.a.texture;
+    u.uGA.value = o.a.film ? 1 : 0;
+    u.tB.value = (o.b || o.a).texture;
+    u.uGB.value = (o.b || o.a).film ? 1 : 0;
+    u.uKind.value = o.kind || 0;
+    u.uK.value = o.k || 0;
+    u.uT.value = o.t % 61;
+    if (o.c) u.uC.value.set(...o.c);
+    if (o.r0) u.uR0.value = o.r0;
+    if (o.fold) u.uFold.value.set(...o.fold);
+    u.uExp.value = o.exp ?? 1;
+    this.r.setRenderTarget(o.to || null);
+    this.r.render(this.s, this.cam);
+  }
 }

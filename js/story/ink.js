@@ -36,20 +36,108 @@ void main(){
 
 export class InkPrinter {
   constructor(r) {
-    this.r = r; this.cam = new T.OrthographicCamera(-1, 1, 1, -1, .1, 30); this.scene = new T.Scene();
-    this.mat = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: 'in vec3 position; out vec2 v; void main(){v=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: FS, depthTest: false, depthWrite: false, uniforms: { t0: { value: null }, t1: { value: null }, px: { value: new T.Vector2() }, uLine: { value: 2 }, uPer: { value: 6 }, uBorder: { value: 12 }, uBoil: { value: 0 }, uShift: { value: 2.5 }, uFlat: { value: 1 }, uInk: { value: new T.Color(.06, .055, .07) }, uPaper: { value: new T.Color(.985, .965, .92) } } });
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); this.quad = new T.Mesh(g, this.mat); this.quad.frustumCulled = false; this.qs = new T.Scene(); this.qs.add(this.quad); this.qc = new T.Camera();
+    this.r = r;
+    this.cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 30);
+    this.scene = new T.Scene();
+    this.mat = new T.RawShaderMaterial({
+      glslVersion: T.GLSL3,
+      vertexShader: 'in vec3 position; out vec2 v; void main(){v=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.);}',
+      fragmentShader: FS,
+      depthTest: false,
+      depthWrite: false,
+      uniforms: {
+        t0: { value: null },
+        t1: { value: null },
+        px: { value: new T.Vector2() },
+        uLine: { value: 2 },
+        uPer: { value: 6 },
+        uBorder: { value: 12 },
+        uBoil: { value: 0 },
+        uShift: { value: 2.5 },
+        uFlat: { value: 1 },
+        uInk: { value: new T.Color(0.06, 0.055, 0.07) },
+        uPaper: { value: new T.Color(0.985, 0.965, 0.92) },
+      },
+    });
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+    this.quad = new T.Mesh(g, this.mat);
+    this.quad.frustumCulled = false;
+    this.qs = new T.Scene();
+    this.qs.add(this.quad);
+    this.qc = new T.Camera();
   }
   // a printable surface: size in world units, res in pixels per unit
   sheet(w, h, cy, res) {
-    const W = Math.round(w * res), H = Math.round(h * res), g = new T.WebGLRenderTarget(W, H, { count: 2, minFilter: T.NearestFilter, magFilter: T.NearestFilter, type: T.HalfFloatType, samples: 0 }), o = new T.WebGLRenderTarget(W, H, { minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, generateMipmaps: true, depthBuffer: false, anisotropy: 4 });
-    return { w, h, cy, res, g, o, tex: o.texture, dispose() { g.dispose(); o.dispose(); } };
+    const W = Math.round(w * res),
+      H = Math.round(h * res),
+      g = new T.WebGLRenderTarget(W, H, {
+        count: 2,
+        minFilter: T.NearestFilter,
+        magFilter: T.NearestFilter,
+        type: T.HalfFloatType,
+        samples: 0,
+      }),
+      o = new T.WebGLRenderTarget(W, H, {
+        minFilter: T.LinearMipmapLinearFilter,
+        magFilter: T.LinearFilter,
+        generateMipmaps: true,
+        depthBuffer: false,
+        anisotropy: 4,
+      });
+    return {
+      w,
+      h,
+      cy,
+      res,
+      g,
+      o,
+      tex: o.texture,
+      dispose() {
+        g.dispose();
+        o.dispose();
+      },
+    };
   }
-  print(fig, sh, { boil = 0, border = .045, line = .0075, per = .024, yaw = 0, shift = .009, ink, paper } = {}) {
-    const { r, cam, scene, mat } = this, u = mat.uniforms, old = r.getRenderTarget(), auto = r.autoClear, a = r.getClearAlpha(), col = r.getClearColor(new T.Color()).clone(), shadow = r.shadowMap.autoUpdate;
-    cam.left = -sh.w / 2; cam.right = sh.w / 2; cam.top = sh.h / 2; cam.bottom = -sh.h / 2; cam.position.set(0, sh.cy, 12); cam.updateProjectionMatrix();
-    const parent = fig.parent; scene.add(fig); r.shadowMap.autoUpdate = false; r.setClearColor(0, 0); r.autoClear = true; r.setRenderTarget(sh.g); r.clear(); r.render(scene, cam);
-    u.t0.value = sh.g.textures[0]; u.t1.value = sh.g.textures[1]; u.px.value.set(1 / sh.g.width, 1 / sh.g.height); u.uLine.value = Math.max(1, line * sh.res); u.uPer.value = Math.max(3.2, per * sh.res); u.uBorder.value = border * sh.res; u.uBoil.value = boil; u.uShift.value = shift * sh.res; if (ink) u.uInk.value.set(ink); if (paper) u.uPaper.value.set(paper);
-    r.setRenderTarget(sh.o); r.render(this.qs, this.qc); r.setRenderTarget(old); r.setClearColor(col, a); r.autoClear = auto; r.shadowMap.autoUpdate = shadow; scene.remove(fig); if (parent) parent.add(fig);
+  print(fig, sh, { boil = 0, border = 0.045, line = 0.0075, per = 0.024, yaw = 0, shift = 0.009, ink, paper } = {}) {
+    const { r, cam, scene, mat } = this,
+      u = mat.uniforms,
+      old = r.getRenderTarget(),
+      auto = r.autoClear,
+      a = r.getClearAlpha(),
+      col = r.getClearColor(new T.Color()).clone(),
+      shadow = r.shadowMap.autoUpdate;
+    cam.left = -sh.w / 2;
+    cam.right = sh.w / 2;
+    cam.top = sh.h / 2;
+    cam.bottom = -sh.h / 2;
+    cam.position.set(0, sh.cy, 12);
+    cam.updateProjectionMatrix();
+    const parent = fig.parent;
+    scene.add(fig);
+    r.shadowMap.autoUpdate = false;
+    r.setClearColor(0, 0);
+    r.autoClear = true;
+    r.setRenderTarget(sh.g);
+    r.clear();
+    r.render(scene, cam);
+    u.t0.value = sh.g.textures[0];
+    u.t1.value = sh.g.textures[1];
+    u.px.value.set(1 / sh.g.width, 1 / sh.g.height);
+    u.uLine.value = Math.max(1, line * sh.res);
+    u.uPer.value = Math.max(3.2, per * sh.res);
+    u.uBorder.value = border * sh.res;
+    u.uBoil.value = boil;
+    u.uShift.value = shift * sh.res;
+    if (ink) u.uInk.value.set(ink);
+    if (paper) u.uPaper.value.set(paper);
+    r.setRenderTarget(sh.o);
+    r.render(this.qs, this.qc);
+    r.setRenderTarget(old);
+    r.setClearColor(col, a);
+    r.autoClear = auto;
+    r.shadowMap.autoUpdate = shadow;
+    scene.remove(fig);
+    if (parent) parent.add(fig);
   }
 }
