@@ -14,6 +14,7 @@ import { foot } from './foot.js';
 import { bag } from './bag.js';
 import { menu } from './menu.js';
 import { walkers } from './walkers.js';
+import { timing, play, kick, STORY } from './score.js';
 
 // ---- getting about
 function go(id, focus = true) { const e = $(id), y = id === '#story' ? 0 : e.offsetTop + 1, a = scrollY, d = y - a; const land = () => { if (!focus) return; const h = $('h1,h2', e); h.tabIndex = -1; h.focus({ preventScroll: true }); }; if (calm || Math.abs(d) < 4) { scrollTo(0, y); land(); return; } const T = cl(Math.abs(d) / innerHeight * 190, 500, 1500), t0 = performance.now(); snd.whoosh(); let bad = false; const stop = () => { bad = true; }; for (const k of ['wheel', 'touchstart', 'keydown']) addEventListener(k, stop, { once: true, passive: true }); const off = every(() => { const k = cl((performance.now() - t0) / T), q = k < .5 ? 8 * k ** 4 : 1 - 8 * (1 - k) ** 4; if (bad) return off(); scrollTo(0, a + d * q); if (k >= 1) { off(); land(); } }); }
@@ -32,10 +33,21 @@ async function begin() {
     sum += dt; if (++n === 24) { const a = sum / n; n = sum = 0; if (a > .025 && story.k > .42) { story.k *= .84; story.apply(); } else if (a < .0125 && story.k < 1 && ++slow > 6) { slow = 0; story.k = Math.min(1, story.k * 1.1); story.apply(); } } }, { margin: '0px' });
   window.story = story; window.storyAt = at;
 }
-const hero = $('.hero'); if (!calm && !window.NOSTORY) begin().catch(e => { console.warn(e); sec.classList.add('flat'); }); else sec.classList.add('flat');
+const hero = $('.hero');
+// no moving pictures wanted, or no 3D here: the same story as a comic strip
+const PANELS = [['nights', 'This is Tobi. He works nights.', 'Tobi, a small librarian in a yellow cardigan and red glasses, stands on a pile of books in a dark library.'], ['one', 'He keeps the books quiet. Except one.', 'A red book slides off its shelf by itself while Tobi watches.', 1], ['opened', 'So he opened it.', 'The red book stands open. Inside is a tunnel lined with books, with playing cards flying out.'], ['head', 'Off with his head!', 'Tobi tumbles down the tunnel past the words Off with his head, said the Queen, to everyone.'], ['whale', 'Nobody told him about the whale.', 'Tobi rows an open book across paper waves with a whale rising beside him.'], ['tiger', 'Something was reading over his shoulder.', 'A tiger leans down over Tobi in a dark jungle.'], ['weather', 'Then the weather got involved.', 'Tobi hangs from a hot-air balloon while a cyclone carries houses past.', 1], ['shout', 'The moon was quiet. He hated it.', 'Tobi stands on the moon and shouts. Everyone from the books flies out around him.', 1], ['morning', 'Now the library can’t keep quiet, and nor can he.', 'Morning. The bookcases spell Shhhout, the characters sit on top of them, and a sign says Loud please.', 1]];
+function flat() { sec.classList.add('flat'); const box = el('div', 'panels'); for (const [f, say, alt, cap] of PANELS) { const fig = el('figure'), im = el('img'); im.loading = 'lazy'; im.width = 1080; im.height = 720; im.alt = alt; im.src = `assets/stills/${f}.webp`; fig.append(im); if (cap) fig.append(el('figcaption', '', say)); box.append(fig); } sec.append(box); $('ol', sec).remove(); const b = $('#live'); b.textContent = 'Watch the film'; b.onclick = () => go('#film'); }
+if (!calm && !window.NOSTORY) $('#live').onclick = live, begin().catch(e => { console.warn(e); flat(); }); else flat();
 
-// ---- the story plays itself, with sound
-function live() { go('#story', false); }
+// ---- the story plays itself, with sound, until you take over
+let playing = null;
+async function live() {
+  if (!story || calm) return go('#film'); if (playing) return; if (document.activeElement) document.activeElement.blur(); scrollTo(0, sec.offsetTop); await snd.toggle(true); for (const w = performance.now(); story.ready.size < 7 && performance.now() - w < 9000;) { $('.wait', stage).textContent = 'Setting the pages…'; stage.classList.add('late'); await new Promise(r => setTimeout(r, 120)); }
+  const tm = timing(window.storyAt), clock = snd.perform(play, tm.cues, STORY + 6), span = () => sec.offsetHeight - innerHeight; stage.classList.add('self'); let off; const TAKE = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+  const stop = done => { if (!playing) return; playing = null; off(); TAKE.forEach(k => removeEventListener(k, take, true)); forced = null; canvas.style.transform = ''; stage.classList.remove('self'); snd.rest(); if (done === true) go('#shelf'); }, take = e => { if (e.type === 'keydown' && /^(Shift|Control|Alt|Meta|Volume|Audio)/.test(e.key)) return; stop(); };
+  playing = stop; TAKE.forEach(k => addEventListener(k, take, { capture: true, passive: true })); off = every(() => { const b = clock() * 2; if (b < 0) return; forced = tm.g(b); scrollTo(0, sec.offsetTop + forced * span()); const [s, x, y] = kick(b); canvas.style.transform = s > 1.0004 ? `scale(${s.toFixed(4)}) translate(${(x * 100).toFixed(2)}%,${(y * 100).toFixed(2)}%)` : ''; if (b > STORY + 1.5) stop(true); });
+}
+$('#snd').onclick = () => { const on = !snd.on; if (!on && playing) playing(); snd.toggle(on); if (on) rope.bump(); };
 
 // ---- floors
 const read = reader(), openBook = bookPage({ read, text: b => { go('#inbox', false); texts.talk(b); } }); shelf({ open: openBook });

@@ -11,8 +11,8 @@ void main(){ float r=length(v), a=atan(v.y,v.x)/6.2831853+.5+uRot;
  if(uShade>.5){ float m=smoothstep(uR-1.9,uR+.2,r); o=vec4(.05,.0,.05,m*.62*uA); return; }
  float s=a*uN, id=mod(floor(s),uN), f=fract(s); float w=6.2831853*r/uN;            // one book per slice
  float top=uR-(h1(id)*1.25+.12*h1(id+7.)) ; float L=mod(id-1.+uN,uN), R=mod(id+1.,uN); float tl=uR-(h1(L)*1.25+.12*h1(L+7.)), tr=uR-(h1(R)*1.25+.12*h1(R+7.));
- float lean=0.; float d=r-top; if(d<0.)discard; float aa=fwidth(r)*1.2;
- float ex=min(f,1.-f)*w; float side=f<.5?tl:tr; float edge=d; if(r<side) edge=min(edge,ex); 
+ float d=r-top, aa=fwidth(r)*1.2; if(d<-aa)discard; float cov=smoothstep(-aa*.5,aa*.5,d);
+ float ex=min(f,1.-f)*w; float side=f<.5?tl:tr; float edge=max(d,0.); if(r<side){ edge=min(edge,ex); cov*=smoothstep(0.,aa,ex); } 
  vec3 c=uC*mix(.70,1.16,h1(id+31.)); float kind=h1(id+3.); 
  if(kind>.84)c=mix(c,vec3(.98,.95,.89),.90); else if(kind<.13)c=vec3(.085,.07,.09); else if(kind>.70)c=mix(c,vec3(1.,.76,.14),.86);
  float dark=dot(c,vec3(.3,.6,.1))<.22?1.:0.; vec3 ink=mix(vec3(.08,.06,.08),vec3(.97,.93,.84),dark);
@@ -22,7 +22,7 @@ void main(){ float r=length(v), a=atan(v.y,v.x)/6.2831853+.5+uRot;
  float hx=(d*.75+f*w*.6)/.052; float sh=smoothstep(.32,.0,f*w)*.0+smoothstep(.55,1.,f)*.62; float hat=smoothstep(sh+.16,sh-.16,abs(fract(hx)-.5)*2.)*step(.04,sh); c=mix(c,ink,hat*.82*step(.03,ex));
  float gap=smoothstep(.030,.012,ex)*step(max(side,top),r); c=mix(c,vec3(.07,.04,.07),gap);
  float rim=smoothstep(.095,.075,edge); c=mix(c,vec3(.985,.965,.92),rim); c+=rim*(v.y/r*-.05);
- c*=.96+.08*noise(v*22.); c=mix(c,vec3(.10,.02,.08),uDeep); o=vec4(c*uDim,uA); }`;
+ c*=.96+.08*noise(v*22.); c=mix(c,vec3(.10,.02,.08),uDeep); o=vec4(c*uDim,uA*cov); }`;
 const HUES = ['#e2261f', '#ef4a2b', '#c91c33', '#e8361f', '#d02348', '#b51a55', '#8f1c6b', '#66227f', '#46289a', '#2f35ab', '#1f3fae', '#1b3fa8'].map(col);
 const hue = i => { const k = cl(i, 0, HUES.length - 1.001), a = Math.floor(k); return HUES[a].clone().lerp(HUES[a + 1], k - a); };
 
