@@ -1,5 +1,6 @@
 // The collection. `words` is approximate and drives reading time and loan plans.
 // `bits` picks the small objects that fly out of the page with the title.
+import { LOUD } from './loud.js';
 export const BOOKS = [
  {id:'moby-dick',t:'Moby-Dick',a:'Herman Melville',y:1851,words:212186,mood:'Sea',art:'whale_04',lay:'full',c:'#10305c',ink:'#f3ead6',bits:'drop',g:2701,open:'Call me Ishmael. Some years ago—never mind how long precisely—having little or no money in my purse, and nothing particular to interest me on shore, I thought I would sail about a little and see the watery part of the world.'},
  {id:'leagues',t:'Twenty Thousand Leagues',a:'Jules Verne',y:1870,words:104354,mood:'Sea',art:'sea_11',lay:'side',c:'#042f5e',ink:'#8fe3ff',bits:'bubble',g:164,open:'The year 1866 was signalised by a remarkable incident, a mysterious and puzzling phenomenon, which doubtless no one has yet forgotten.'},
@@ -34,6 +35,7 @@ export const BOOKS = [
  {id:'andersen',t:'Andersen’s Fairy Tales',a:'Hans Christian Andersen',y:1835,words:55375,mood:'Storybook',art:'snow_06',lay:'arch',c:'#eaf4fb',ink:'#0f4c9c',bits:'shard',g:1597,open:'Many years ago, there was an Emperor, who was so excessively fond of new clothes, that he spent all his money in dress.'},
  {id:'velveteen-rabbit',t:'The Velveteen Rabbit',a:'Margery Williams',y:1922,words:3894,mood:'Storybook',art:'toy_03',lay:'band',c:'#f0c3ae',ink:'#5b1f1a',bits:'star',g:11757,open:'There was once a velveteen rabbit, and in the beginning he was really splendid.'}
 ];
+for (const b of BOOKS) Object.assign(b, LOUD[b.id]);
 export const WPM = 240;
 export const minutes = b => Math.round(b.words / WPM);
 export const span = m => m < 60 ? `${m} min` : m < 600 ? `${(Math.round(m / 30) / 2).toString().replace('.5', '½')} hr` : `${Math.round(m / 60)} hr`;

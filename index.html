@@ -1,92 +1,63 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Flyleaf library</title>
-<meta name="claude:search" content="Flyleaf is an animated library website of 32 complete classic books. Spin a 3D ring of covers, pull a book out and watch its title burst from the page, search the shelves by mood or reading time, borrow books and see finish dates pinned on a calendar. Red, black and ice-blue, with a short film. Also known as a digital library, book catalogue or reading planner.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="A library you can stand inside. Pull out a book, borrow it, and know the day you'll finish.">
-<meta name="theme-color" content="#090203">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23c4101c'/><path d='M5 10q6-4 11 1q5-5 11-1v13q-6-4-11 1q-5-5-11-1z' fill='%23fff'/></svg>">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Instrument+Sans:wght@400;500;600&family=Nanum+Pen+Script&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
-<link rel="stylesheet" href="css/style.css">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Shhhout: the library that won’t keep quiet</title>
+<meta name="description" content="Thirty-two whole classic books, free to read, sorted by how much shouting is in them. Follow a night librarian through five of them, then pick one and read it.">
+<meta name="claude:search" content="Shhhout library, free classic books, read online, loudest books, storybooks, reader, reading calendar, library card">
+<meta name="theme-color" content="#0a1512">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+<link rel="modulepreload" href="js/story/index.js">
 </head>
 <body>
-<a class="skip" href="#shelves">Skip to the shelves</a>
-
-<header id="bar">
-  <a class="mark" href="#ring" aria-label="Flyleaf, back to the entrance"><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M1 4q8-5 15 1q7-6 15-1v17q-8-5-15 1q-7-6-15-1z"/></svg><span>Flyleaf</span></a>
-  <nav id="spines" aria-label="Main"></nav>
+<a class="skip" href="#shelf">Skip to the books</a>
+<header id="rope">
+  <svg class="line" aria-hidden="true"><path class="pa"/><path class="pb"/></svg>
+  <a class="mark" href="#story" aria-label="Shhhout, back to the start"><span aria-hidden="true"><i>S</i><i>h</i><i>h</i><i>h</i><i>o</i><i>u</i><i>t</i></span></a>
+  <nav aria-label="Main"><a href="#shelf"><span>Books</span></a><a href="#inbox"><span>Texts</span></a><a href="#dates"><span>Dates</span></a><a href="#card"><span>Card</span></a><a href="#film"><span>Film</span></a></nav>
+  <div class="ends"><button id="snd" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="sp" d="M3 9v6h4l6 5V4L7 9z"/><path class="wv" d="M16 8.5a5 5 0 0 1 0 7M18.6 5.6a9 9 0 0 1 0 12.8"/><path class="mx" d="m16.5 9.5 5 5m0-5-5 5"/></svg></button><button id="bagbtn" aria-label="My bag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16l-1.2 12H5.2z"/><path d="M8.5 11V7a3.5 3.5 0 0 1 7 0v4"/></svg><b id="bagn" hidden></b></button><button id="menubtn" aria-label="Menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7q9 5 18 0M3 15q9 5 18 0"/></svg></button></div>
 </header>
-<canvas id="ribbon" aria-hidden="true"></canvas>
 
 <main>
-<section id="ring" class="ring">
-  <canvas id="ringc" aria-hidden="true"></canvas>
-  <div class="ringui">
-    <h1 data-type>Pull out a book</h1>
-    <p>Drag the room to spin it. Click a cover and it opens.</p>
-    <fieldset id="time"><legend>How long have you got?</legend></fieldset>
-    <div class="row"><button id="luck" class="btn">Spin and pick for me</button><output id="fit" for="time"></output></div>
+<section id="story" aria-labelledby="h0">
+  <div class="stage">
+    <picture class="poster"><source media="(max-aspect-ratio: 95/100)" srcset="assets/stills/hero-tall.webp"><img src="assets/stills/hero.webp" alt="At night, four tall bookcases spell the letters S, H, H, H. A small librarian in a yellow cardigan stands on a pile of books and points a torch at them." fetchpriority="high"></picture>
+    <canvas aria-hidden="true"></canvas>
+    <div class="hero"><h1 id="h0">A library that won’t keep quiet.</h1><div class="cta"><p>32 whole classics, free to read. Scroll to follow the night librarian.</p><a class="btn y" href="#shelf">Go to the books</a><button class="btn o" id="live">Play it with sound</button></div></div>
+    <button class="btn o out" id="skipstory">Skip to the books</button>
+    <p class="wait" role="status"></p>
   </div>
+  <ol class="vh" aria-label="The story in words"><li>This is Tobi. He works nights. He has one job: keep the books quiet. They only talk when he’s not looking.</li><li>Except one. The red book says Do not open. So he opened it.</li><li>It was deeper than it looked. He falls past shelves of real books. “Off with his head!” said the Queen, to everyone.</li><li>Page forty was wet. He rows an open book with two pencils. Nobody told him about the whale.</li><li>In the dark of a jungle, something was reading over his shoulder. It was a tiger.</li><li>Then the weather got involved. A cyclone takes the house, the cow and Tobi. He holds on to a balloon.</li><li>On the moon it was finally quiet. He hated it. So he took a breath and shouted.</li><li>Morning. The bookcases that said shhh now say shhhout, everyone from the books is in the library, and the sign says Loud please.</li></ol>
 </section>
 
-<section id="shelves" class="paper">
-  <div class="wrap">
-    <h2 data-type>The shelves</h2>
-    <div class="tools">
-      <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><input id="q" type="search" placeholder="Title, author or year" aria-label="Search the shelves" autocomplete="off"></label>
-      <div id="moods" role="group" aria-label="Mood"></div>
-      <label class="sort">Sort by <select id="sort"><option value="shelf">Shelf order</option><option value="short">Shortest first</option><option value="old">Oldest first</option><option value="az">Title</option></select></label>
-    </div>
-    <p id="count" role="status"></p>
-    <ul id="grid"></ul>
-  </div>
+<div class="slab" data-floor="4"></div>
+<section id="shelf" aria-labelledby="h1">
+  <div class="wrap head"><h2 id="h1" data-swell="2,112">Pick a volume.</h2></div>
+  <form class="wrap find" role="search" onsubmit="return false"><p class="lede">All 32 books, quietest first. The taller the spine, the more shouting inside. We counted every exclamation mark, every word in capitals and every whisper.</p><div><label class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5.5 5.5"/></svg><input id="q" type="search" placeholder="Title, author or mood" aria-label="Search the books" autocomplete="off" enterkeyhint="search"></label><div class="chips" id="time" role="radiogroup" aria-labelledby="tl"><b id="tl">I have</b></div><div class="chips" id="order" role="radiogroup" aria-labelledby="ol"><b id="ol">In order</b></div></div></form>
+  <div class="rack"><div class="spines" id="spines" role="list"></div><div class="board" aria-hidden="true"></div></div>
+  <p class="wrap none" id="none" role="status" hidden></p>
+  <div class="wrap"><div class="player" id="player" aria-live="polite"></div></div>
 </section>
 
-<section id="dates" class="dates">
-  <div class="wrap">
-    <div class="datehead"><h2 data-type>You’ll finish on Friday</h2>
-      <p>Borrow a book, say how long you read each day, and its polaroid gets pinned on the day you’ll finish.</p></div>
-    <div id="cal"></div>
-  </div>
-</section>
-
-<section id="loans" class="loans">
-  <div class="wrap two">
-    <div><h2 data-type>Your shelf</h2><p id="loanmsg"></p><div id="shelf"></div></div>
-    <div id="card"></div>
-  </div>
-</section>
-
-<section id="film" class="film">
-  <div class="wrap two">
-    <div class="player"><video id="vid" src="film/flyleaf.mp4" poster="film/poster.jpg" playsinline controls preload="metadata" aria-label="The Flyleaf film: a book leaves the shelf and six titles burst out of its pages"></video></div>
-    <div><h2 data-type>The film</h2><p>Twenty-five seconds, cut on the beat. Jump to any chapter.</p><ol id="chapters"></ol></div>
-  </div>
-</section>
+<div class="slab" data-floor="3"></div>
+<section id="inbox" aria-labelledby="h2"></section>
+<div class="slab" data-floor="2"></div>
+<section id="dates" aria-labelledby="h3"></section>
+<div class="slab" data-floor="1"></div>
+<section id="card" aria-labelledby="h4"></section>
+<div class="slab" data-floor="0"></div>
+<section id="film" aria-labelledby="h5"></section>
 </main>
+<footer id="prints"></footer>
 
-<footer>
-  <div class="wrap"><div id="giant" aria-hidden="true"></div>
-  <p>Every book here is complete. The texts come from <a href="https://www.gutenberg.org" target="_blank" rel="noopener">Project Gutenberg</a> and are in the public domain in the United States. Reading times assume 240 words a minute.</p>
-  <details><summary>Where the pictures come from</summary><p>Every photo and painting was found through Pinterest. Pinterest doesn’t name the original artists, so check the rights before you use this site commercially.</p><ul id="credits"></ul></details></div>
-</footer>
-
-<dialog id="open" aria-labelledby="ot">
-  <canvas id="stage" aria-hidden="true"></canvas>
-  <div class="slip">
-    <h2 id="ot"></h2><p id="oa"></p>
-    <blockquote id="oq"></blockquote>
-    <fieldset id="pace"><legend>I can read each day for</legend></fieldset>
-    <p id="due" role="status"></p>
-    <div class="row"><button id="read" class="btn">Read it now</button><button id="borrow" class="btn ghost"></button></div>
-    <div class="row"><button id="turn" class="link">Turn the page</button><a id="full" target="_blank" rel="noopener">See it at Project Gutenberg</a></div>
-  </div>
-  <div class="hop"><button id="prev" aria-label="Previous book"><svg viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></svg></button><button id="next" aria-label="Next book"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button><button id="shut" aria-label="Close the book"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button></div>
-</dialog>
-<dialog id="reader"></dialog>
+<dialog id="menu" aria-label="Menu"></dialog>
+<dialog id="book" aria-label="Book"></dialog>
+<dialog id="reader" aria-label="Reader"></dialog>
+<dialog id="bag" aria-label="My bag"></dialog>
+<noscript><style>#rope,.stage .cta button{display:none}</style><p class="nojs">Shhhout needs JavaScript to open the books.</p></noscript>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>
