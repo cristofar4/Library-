@@ -3,3 +3,5 @@ js/loud.js
 vendor/
 books/
 assets/
+*.html
+*.md

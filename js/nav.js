@@ -31,7 +31,9 @@ export function tightrope({ go }) {
     vs = 0,
     hid = false,
     acc = 0,
-    amp = 0;
+    amp = 0,
+    bar = 0,
+    low = 0;
   const node = (x) => cl((x - x0) / (x1 - x0)) * (N - 1),
     yAt = (x) => {
       const f = node(x),
@@ -49,6 +51,8 @@ export function tightrope({ go }) {
     x0 = mark.getBoundingClientRect().right + 10;
     x1 = ends.getBoundingClientRect().left - 10;
     svg.setAttribute('width', W);
+    bar = ends.offsetTop + ends.offsetHeight;
+    low = Math.max(bar, ...tags.map((t) => (t.a.offsetHeight ? Y + t.a.offsetHeight + 8 : 0)));
     const n = tags.length;
     tags.forEach((t, i) => {
       t.x = lerp(x0, x1, (i + (small ? 1 : 0.95)) / (n + (small ? 0.6 : 0.45)));
@@ -68,6 +72,8 @@ export function tightrope({ go }) {
     const [a, b] = [anchors[i], anchors[i + 1]];
     return lerp(a[1], b[1], cl((s - a[0]) / (b[0] - a[0])));
   };
+  // how far down the page the rope and whatever hangs off it reaches just now
+  const roof = () => (document.documentElement.classList.contains('play') ? -Infinity : hid ? bar : low);
   const hit = (x, f) => {
     const c = node(x);
     for (let i = 1; i < N - 1; i++) {
@@ -213,12 +219,13 @@ export function tightrope({ go }) {
     still();
     addEventListener('scroll', still, { passive: true });
     addEventListener('resize', still);
-    return { hit, lay, bump() {} };
+    return { hit, lay, roof, bump() {} };
   }
   every(step);
   return {
     hit,
     lay,
+    roof,
     bump: () => {
       for (let i = 1; i < N - 1; i++) v[i] += (Math.random() - 0.5) * 2600;
       tags.forEach((t) => (t.w += (Math.random() - 0.5) * 20));

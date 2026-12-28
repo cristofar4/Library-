@@ -45,6 +45,8 @@ The film isn’t a screen recording. The page is drawn one frame at a time and e
 
 You need Node with Playwright and its Chromium, ffmpeg, and Python 3 with numpy and opencv-python. Allow an hour or two for each version if there’s no graphics card. If you stop it, run the same command again and it skips the story frames it already has. The cues live in `js/score.js`, and the hand that uses the page is in `tools/film/wide.js` and `tall.js`.
 
+The picture you see before the 3D is ready is the story’s own first frame. If you change the opening scene, run `SITE=http://localhost:8080 node tools/film/still.cjs` as well.
+
 ## Before you launch it as a business
 
 - **Pictures.** The engravings and paintings were found on Pinterest, which rarely says who made them. `assets/cut/sources.json` and `assets/plates/plates.json` list where each one was found, and the site credits them in its footer. Get permission or replace them before you make money from the site.

@@ -261,6 +261,15 @@ export class Story {
       else this.haul.size(a);
     } else this.S[n].size(a);
   }
+  // the header reaches down to the first, the headline up to the second: nobody on the shelves talks from behind them
+  between(top, bottom) {
+    this.ctx.roof = 5 - (top / this.h) * 10;
+    this.ctx.floor = 5 - (bottom / this.h) * 10;
+  }
+  // where the headline starts, so the opening picture can make room for it
+  words(px) {
+    this.ctx.words = { at: (px + 8) / this.h, top: 14 / this.h };
+  }
   pointer(nx, ny, on) {
     const p = this.ctx.ptr,
       a = this.w / this.h;
@@ -311,7 +320,10 @@ export class Story {
       const q = this.local('night', g);
       this.now = 'night';
       this.p = q;
-      post.draw({ a: this.film('night', q, t, 'a'), t, exp: 1 });
+      const a = this.film('night', q, t, 'a');
+      // the red book stays shut until there is something inside it
+      if (this.lib.portalOn && !this.ready.has('fall')) return false;
+      post.draw({ a, t, exp: 1 });
       if (this.cap.frame(q, t)) {
         this.r.setRenderTarget(null);
         this.r.render(this.cap.s, this.cap.cam);

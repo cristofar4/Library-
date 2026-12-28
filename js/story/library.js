@@ -20,7 +20,11 @@ const CW = 1,
 export const LW = 3 * CW,
   LH = 5 * CH,
   FRONT = CD / 2;
-const C = (h) => new T.Color(h);
+const C = (h) => new T.Color(h),
+  V = new T.Vector3();
+// the opening on a tall screen: how far his chin is below the middle of the lens, and the shelves above it
+const CHIN = 1.6,
+  CROWN = 6.98;
 
 function join(list) {
   // merge plain geometries: position, normal, uv + any extra per-vertex floats
@@ -174,6 +178,7 @@ export class Library {
     this.x = ctx;
     this.s = new T.Scene();
     this.cam = new T.PerspectiveCamera(32, 1, 0.05, 120);
+    this.up = 0;
     this.u = {
       uLed: { value: 1 },
       uDay: { value: 0 },
@@ -998,10 +1003,18 @@ Object.assign(Library.prototype, {
       pool = loud ? this.louds : this.slips,
       L = this.lanes(loud),
       n = loud ? L.length : Math.round(lerp(tall ? 3 : 4, L.length, crowd)),
-      busy = new Map();
+      busy = new Map(),
+      { roof, floor, still } = this.x,
+      free = roof != null,
+      room = ((this.room ??= {})[set] ??= []),
+      ease = 1 - Math.exp(-9 * cl(Math.min(0.1, t - (this.tt ?? t))));
+    let said = 0;
+    this.tt = t;
+    if (free) this.cam.updateMatrixWorld();
     for (const q of this.slips) q.visible = false;
     for (const q of this.louds) q.visible = false;
-    for (let j = 0; j < n; j++) {
+    // (a recording has no spares, so that it joins up with the film's story frames)
+    for (let j = 0; j < (free && !still ? L.length : n); j++) {
       const l = L[j],
         T1 = lerp(3.6, 2.1, crowd) + hash(j, 3) * 1.3,
         f = t / T1 + hash(j, 7) * 9,
@@ -1013,8 +1026,16 @@ Object.assign(Library.prototype, {
       const cell = l.cells[Math.floor(hash(c, j + 11) * l.cells.length)],
         x = cell.g.position.x + cell.c.x,
         y = cell.g.position.y + cell.c.y,
-        near = P ? ss(R * 0.8, R * 1.45, Math.hypot(x - P[0], y - P[1])) : 1,
-        e = ss(0, 0.1, q) * (1 - ss(T1 - 0.35, T1 - 0.15, q)) * near * gain;
+        near = P ? ss(R * 0.8, R * 1.45, Math.hypot(x - P[0], y - P[1])) : 1;
+      if (free) {
+        // behind the header or the headline: roll the slip away, and let the next one in line speak
+        const edge = (q) => V.set(x, y + 0.33 + q * K, FRONT + 0.34).project(this.cam).y * 5,
+          may = +(said < n && edge(0.23) < roof && edge(-0.23) > floor);
+        said += may;
+        room[j] = lerp(room[j] ?? may, may, ease);
+      }
+      const amt = near * gain * (room[j] ?? 1),
+        e = ss(0, 0.1, q) * (1 - ss(T1 - 0.35, T1 - 0.15, q)) * amt;
       if (e < 0.01) continue;
       busy.set(cell.c, e);
       cell.c.books.forEach((bk, i) => {
@@ -1031,7 +1052,7 @@ Object.assign(Library.prototype, {
         k = Math.min(K, W / m.w),
         w = m.w * k;
       m.visible = true;
-      const sx = Math.max(0.001, Math.min(1.04, outBack(cl(q / 0.26))) * near * gain * (1 - ss(T1 - 0.3, T1 - 0.06, q))),
+      const sx = Math.max(0.001, Math.min(1.04, outBack(cl(q / 0.26))) * amt * (1 - ss(T1 - 0.3, T1 - 0.06, q))),
         off = cell.g.position.x - cell.g.home[0],
         a = l.x0 + off,
         b = l.x1 + off,
@@ -1050,9 +1071,28 @@ Object.assign(Library.prototype, {
     this.wasBusy = busy;
     return busy;
   },
+  // on a phone the words need the lower half, so the opening moves up, and back a little, until his face is clear of them.
+  // the still picture that comes first is placed by the same sums, in css/site.css
+  lens(a) {
+    const { cam, asp, tall } = this,
+      { words } = this.x;
+    let zoom = 1,
+      up = 0;
+    if (a && tall && words) {
+      const u0 = Math.min(asp / 7.7, 1 / 14.6),
+        u = Math.min(u0, Math.max(0.78 * u0, (words.at - words.top) / (CHIN + CROWN)));
+      zoom = lerp(1, u / u0, a);
+      up = a * Math.max(0, 0.5 - words.at + CHIN * u);
+    }
+    if (cam.zoom === zoom && this.up === up) return;
+    cam.zoom = zoom;
+    this.up = up;
+    cam.setViewOffset(asp, 1, 0, up, asp, 1);
+  },
   night(p, t) {
     const { cam, tall, x, me, at, S, u } = this;
     this.mode(0);
+    this.lens(1 - ss(0.055, 0.15, p));
     const st = Math.floor(t * 12) / 12,
       D = (this.D ??= {});
     const D0 = (this.D0 = tall ? this.fit(7.7, 14.6) : this.fit(15.4, 8.6)),
@@ -1288,6 +1328,7 @@ Object.assign(Library.prototype, {
   home(p, t) {
     const { cam, tall, x } = this;
     this.mode(1);
+    this.lens(0);
     const D1 = tall ? this.fit(11.4, 20.2) : this.fit(26.0, 10),
       D0 = tall ? this.fit(7.9, 17.4) : this.fit(15.8, 9.9),
       cx = tall ? 0 : (this.L[0].home[0] + this.O[2].home[0]) / 2,

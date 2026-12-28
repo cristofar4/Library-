@@ -443,6 +443,56 @@ h2 .l {
   object-fit: cover;
   object-position: 50% 0;
 }
+/* the still opening sits exactly where the 3D one will, so nothing moves when one takes over from the other.
+   --u is one shelf unit. js/story/library.js does the same sums */
+@supports (width: 1cqw) and (height: 1lvh) {
+  .poster {
+    container-type: size;
+  }
+  .poster img {
+    --u: min(100cqw / 15.4, 100cqh / 8.6);
+    inset: 50% auto auto 50%;
+    width: calc(23 * var(--u));
+    max-width: none;
+    height: auto;
+    transform: translate(-50%, -50%);
+  }
+  .poster::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(62% 93% at 50% 50%, transparent 26%, rgba(0, 0, 0, 0.1) 63%, rgba(0, 0, 0, 0.2));
+  }
+  @media (max-aspect-ratio: 95/100) {
+    .stage {
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) auto;
+    }
+    .poster {
+      position: relative;
+      inset: auto;
+      grid-area: 1 / 1;
+    }
+    .poster img {
+      --u0: min(100cqw / 7.7, 100lvh / 14.6);
+      --u: min(var(--u0), max(0.78 * var(--u0), (100cqh - 6px) / 8.58));
+      top: calc(min(50lvh, 100cqh + 8px - 1.6 * var(--u)) - 9 * var(--u));
+      width: calc(14 * var(--u));
+      transform: translateX(-50%);
+    }
+    .poster::after {
+      inset: 0 0 auto;
+      height: 100lvh;
+      background: radial-gradient(circle 93lvh at 50% 50%, transparent 26%, rgba(0, 0, 0, 0.1) 63%, rgba(0, 0, 0, 0.2));
+    }
+    .hero {
+      position: relative !important;
+      inset: auto !important;
+      grid-area: 2 / 1;
+      margin-top: calc(-1 * var(--fade));
+    }
+  }
+}
 .stage canvas {
   opacity: 0;
   transition: opacity 0.7s;
@@ -451,9 +501,10 @@ h2 .l {
   opacity: 1;
 }
 .hero {
+  --fade: 90px;
   position: absolute;
   inset: auto 0 0;
-  padding: 90px var(--g) calc(100lvh - 100svh + clamp(18px, 3.4vh, 36px));
+  padding: var(--fade) var(--g) calc(100lvh - 100svh + clamp(18px, 3.4vh, 36px));
   color: var(--paper);
   background: linear-gradient(transparent, rgba(4, 10, 8, 0.72) 46%);
 }
@@ -909,9 +960,6 @@ main > section:not(#story) {
   .head h2 {
     white-space: normal;
   }
-  .hero {
-    padding-top: 120px;
-  }
   .hero h1 {
     white-space: normal;
     font-size: clamp(36px, 10.4vw, 56px);
@@ -927,6 +975,15 @@ main > section:not(#story) {
   .cta .btn {
     flex: 1;
     padding: 0 12px;
+  }
+  @media (max-width: 380px) {
+    .cta {
+      gap: 8px;
+    }
+    .cta .btn {
+      padding: 0 5px;
+      font-size: 15px;
+    }
   }
   .find {
     grid-template-columns: minmax(0, 1fr);

@@ -88,8 +88,13 @@ async function begin() {
     w = W;
     h = H;
     story.size(W, H, dpr, bar.offsetTop + bar.offsetHeight + 10);
+    line();
   };
+  const h1 = $('h1', hero);
+  let words = 0;
+  const line = () => story.words((words = hero.offsetTop + h1.offsetTop));
   fit();
+  new ResizeObserver(line).observe(hero);
   await story.open();
   addEventListener('resize', fit);
   stage.classList.add('ready');
@@ -139,6 +144,8 @@ async function begin() {
           story.apply();
         }
       }
+      const o = cl(1 - (g - 0.006) / 0.022);
+      story.between(rope.roof(), o ? words : h * 2);
       // a page that isn't here yet: stay on the last one that is
       const ok = story.frame(g, t - t0);
       if (ok) good = g;
@@ -147,7 +154,6 @@ async function begin() {
       stage.classList.toggle('late', !ok);
       if (!ok) $('.wait', stage).textContent = 'Fetching the next page…';
       stage.classList.toggle('mid', g > 0.035 && g < 0.97);
-      const o = cl(1 - (g - 0.006) / 0.022);
       hero.style.opacity = o;
       hero.style.visibility = o ? 'visible' : 'hidden';
       hero.style.transform = `translateY(${(1 - o) * -30}px)`;
