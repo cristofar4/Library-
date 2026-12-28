@@ -37,9 +37,9 @@ export function play(n, t, B) {
   if (n === 100) B.crash(t, 1); if (n === 116 || n === 132) B.crash(t, .6);
   if (n < 148) { const q = n - 100; SCENES.home(q, t, B, 1); if (n >= 132) SCENES.home(q, t, B, 0); if (n === 147) for (let k = 0; k < 4; k++) B.thump(t + BEAT * k / 4, .5 + k * .12, 62); return; }
   if (n === 148) { B.crash(t, 1); B.thump(t, 1, 44); B.brass(t, ['C3', 'G3', 'C4', 'E4', 'G4', 'C5'], 1.5, 1); B.crowd(t, .8, 1.5); B.bass(t, 'C2', 1, 1.5); B.ding(t, .3); }
-  if (n === 151) { B.ding(t, .5, 2093, .2); } // and one small bell
+  if (n === 150) B.shh(t + BEAT * .7, .5, .75); if (n === 153) B.ding(t, .5, 2093, .2); // and one small bell
 }
-export const END = 154;
+export const END = 157;
 
 // the picture jumps on the big beats: [beat, how hard, how much shake]
 const HITS = [[10, .012, .2], [21, .02, .5], [28, .055, 1], [36, .03, 0], [44, .06, .9], [48, .03, 0], [52, .02, 0], [59.5, .05, 1.6], [70, .05, 1.2], [72, .03, 0], [78, .035, .5], [86, .02, .3], [100, .10, 2.2], [101, .03, .6], [102, .03, .6], [104, .03, .3], [108, .025, .5], [110, .04, .3], [112, .025, 0]];

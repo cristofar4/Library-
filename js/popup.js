@@ -24,7 +24,7 @@ const CAST = {
   metamorphosis: { s: ['bricks', '#5b3a9a', '#a98ae0'], p: [['beetle2', .85, 1.5, .1, '#8be36a'], ['chair7', .85, -1.5, .0, '#ff8a72'], ['clock2', .55, -.95, -.55, '#fbf6ea', 1.3]] },
   'sleepy-hollow': { s: ['hills', '#7a2f12', '#ff9a4a'], p: [['moon17', .9, 1.5, -.55, '#ffd84a', 1.35], ['horse14', 1.35, -1.35, .15, '#fbf6ea'], ['bat9', .75, 1.3, .1, '#17161b', .95]] },
   midsummer: { s: ['grass', '#1b7a5a', '#8be3b4'], p: [['moon8', .85, 1.5, -.55, '#fff3c4', 1.55], ['fern7', .8, -1.65, -.15, 0], ['leaves8', .95, 1.55, .0, '#4fc39a'], ['beetle2', .34, -1.05, .5, '#ffc21c']] },
-  souls: { s: ['hills', '#8a6a3a', '#e0c48a'], p: [['book8', 1.25, -1.4, .1, '#fbf6ea'], ['lamp1', .7, 1.45, -.3, '#ffc21c', .9], ['swan5', .7, 1.4, .1, '#17161b', .7]] },
+  souls: { s: ['hills', '#8a6a3a', '#e0c48a'], p: [['book8', 1.25, -1.4, .1, '#fbf6ea'], ['lamp1', .7, 1.45, -.3, '#ffc21c', .9], ['fern7', .95, 1.45, .15, '#c9b06a']] },
   'call-of-the-wild': { s: ['hills', '#e9f4f8', '#9cc7da'], p: [['farm12', 1.1, 1.45, .05, '#d9ecf5'], ['cloud3', 1.0, -1.45, -.5, '#fbf6ea', 1.6], ['moon17', .7, 1.45, -.6, '#fff3c4', 1.75]] },
   'arabian-nights': { s: ['hills', '#d9912a', '#ffd98a'], p: [['elephant2', 1.35, -1.4, .1, '#ff8a72'], ['lamp1', .7, 1.55, -.4, '#ffc21c', 1.05], ['snake13', .7, 1.45, .35, '#5fd4a2']] },
   'pride-prejudice': { s: ['grass', '#5f8f4a', '#cfe8a4'], p: [['umbrella0', .85, 1.45, -.1, '#f4a3b8', .35], ['chair13', .75, -1.55, .1, '#fbf6ea'], ['horse14', .95, 1.3, .4, '#d9a066']] },

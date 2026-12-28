@@ -42,10 +42,14 @@ if (!calm && !window.NOSTORY) $('#live').onclick = live, begin().catch(e => { co
 // ---- the story plays itself, with sound, until you take over
 let playing = null;
 async function live() {
-  if (!story || calm) return go('#film'); if (playing) return; if (document.activeElement) document.activeElement.blur(); scrollTo(0, sec.offsetTop); await snd.toggle(true); for (const w = performance.now(); story.ready.size < 7 && performance.now() - w < 9000;) { $('.wait', stage).textContent = 'Setting the pages…'; stage.classList.add('late'); await new Promise(r => setTimeout(r, 120)); }
-  const tm = timing(window.storyAt), clock = snd.perform(play, tm.cues, STORY + 6), span = () => sec.offsetHeight - innerHeight; stage.classList.add('self'); let off; const TAKE = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
-  const stop = done => { if (!playing) return; playing = null; off(); TAKE.forEach(k => removeEventListener(k, take, true)); forced = null; canvas.style.transform = ''; stage.classList.remove('self'); snd.rest(); if (done === true) go('#shelf'); }, take = e => { if (e.type === 'keydown' && /^(Shift|Control|Alt|Meta|Volume|Audio)/.test(e.key)) return; stop(); };
-  playing = stop; TAKE.forEach(k => addEventListener(k, take, { capture: true, passive: true })); off = every(() => { const b = clock() * 2; if (b < 0) return; forced = tm.g(b); scrollTo(0, sec.offsetTop + forced * span()); const [s, x, y] = kick(b); canvas.style.transform = s > 1.0004 ? `scale(${s.toFixed(4)}) translate(${(x * 100).toFixed(2)}%,${(y * 100).toFixed(2)}%)` : ''; if (b > STORY + 1.5) stop(true); });
+  if (!story || calm) return go('#film'); if (playing) return;
+  const TAKE = ['wheel', 'touchstart', 'pointerdown', 'keydown'], wait = $('.wait', stage); let off = null, gone = false;
+  const stop = done => { if (gone) return; gone = true; playing = null; off?.(); TAKE.forEach(k => removeEventListener(k, take, true)); forced = null; canvas.style.transform = ''; stage.classList.remove('self', 'hold'); document.documentElement.classList.remove('play'); snd.rest(); if (done === true) go('#shelf'); };
+  const take = e => { if (e.type === 'keydown' && /^(Shift|Control|Alt|Meta|Volume|Audio)/.test(e.key)) return; stop(); };
+  playing = stop; document.activeElement?.blur(); scrollTo(0, sec.offsetTop); const sound = snd.toggle(true); await new Promise(r => setTimeout(r)); TAKE.forEach(k => addEventListener(k, take, { capture: true, passive: true })); await sound;
+  for (const w = performance.now(); !gone && story.ready.size < 2 && performance.now() - w < 9000;) { wait.textContent = 'Setting the pages…'; stage.classList.add('hold'); await new Promise(r => setTimeout(r, 100)); } if (gone) return;
+  stage.classList.remove('hold'); const tm = timing(window.storyAt), clock = snd.perform(play, tm.cues, STORY + 6), span = () => sec.offsetHeight - innerHeight; stage.classList.add('self'); document.documentElement.classList.add('play');
+  off = every(() => { const b = clock() * 2; if (b < 0) return; forced = tm.g(b); scrollTo(0, sec.offsetTop + forced * span()); const [s, x, y] = kick(b); canvas.style.transform = s > 1.0004 ? `scale(${s.toFixed(4)}) translate(${(x * 100).toFixed(2)}%,${(y * 100).toFixed(2)}%)` : ''; if (b > STORY + 1.5) stop(true); });
 }
 $('#snd').onclick = () => { const on = !snd.on; if (!on && playing) playing(); snd.toggle(on); if (on) rope.bump(); };
 

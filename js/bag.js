@@ -33,7 +33,7 @@ export function bag({ read, open, go }) {
   function lift(li, b, i) {
     const cv = $('.cv', li), done = () => { giveBack(b.id); fill(); ($$('.cv', haul)[Math.min(i, S.loans.length - 1)] || head).focus({ preventScroll: true }); };
     snd.whoosh(); t0 = performance.now(); waveAt = 0; if (calm) return done();
-    const r = cv.getBoundingClientRect(), v = $('.view', dlg).getBoundingClientRect(), dx = v.left + v.width * .5 - r.left - r.width / 2, dy = v.top + v.height * .33 - r.top - r.height / 2, src = $('canvas', cv), fly = el('canvas', 'fly'); fly.width = src.width; fly.height = src.height; fly.getContext('2d').drawImage(src, 0, 0); fly.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px`; dlg.append(fly); li.style.visibility = 'hidden';
+    const r = cv.getBoundingClientRect(), v = $('.view', dlg).getBoundingClientRect(), dx = v.left + v.width * .5 - r.left - r.width / 2, dy = v.top + v.height * .33 - r.top - r.height / 2, src = $('canvas', cv), fly = el('canvas', 'toss'); fly.width = src.width; fly.height = src.height; fly.getContext('2d').drawImage(src, 0, 0); fly.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px`; dlg.append(fly); li.style.visibility = 'hidden';
     fly.animate([{ transform: 'none' }, { transform: `translate(${dx}px,${dy}px) scale(.2) rotate(200deg)`, opacity: 1, offset: .92 }, { transform: `translate(${dx}px,${dy}px) scale(.1) rotate(230deg)`, opacity: 0 }], { duration: 640, easing: 'cubic-bezier(.4,0,.7,.4)' }).finished.then(() => { fly.remove(); done(); }, done);
   }
 

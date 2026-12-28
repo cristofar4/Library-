@@ -119,8 +119,17 @@ export const CUES = [
   ['moon', .145, (t, B) => B.thump(t, .55, 44, { wet: .6 })], ['moon', .60, (t, B) => B.breath(t, 1.1, .8)], ['moon', .715, (t, B) => { B.crowd(t, 1, 1.5); B.brass(t, ['C3', 'G3', 'C4', 'E4', 'G4', 'C5'], 1, 1); B.thump(t, 1, 44); B.slap(t, 1); B.ding(t, .3); }], ['home', .52, (t, B) => { B.creak(t, .2, .3); B.thump(t, .4); }], ['home', .64, (t, B) => { B.flip(t, .6); B.ding(t + .12, .6); }], ['home', .80, (t, B) => B.crowd(t, .4, .9)],
 ];
 
+/* ---------------------------------------------------------------- what the page says when you touch it */
+export const FX = {
+  tick(t, B) { const a = B.at(.22, 0, .1, B.fx); B.chain(B.osc('triangle', 900, t, t + .05), B.env(t, [[.001, .6], [.03, .0001, 1]]), a); },
+  pop(t, B, loud = 50, pan = 0) { if (t < (B.quietTill || 0)) return; B.quietTill = t + .07; B.blab(t, loud, pan, 1 + (loud > 60)); },
+  say(t, B, v = 50) { B.blab(t, v, .1, 4); }, page(t, B) { B.flip(t, .7, 0, B.fx); }, whoosh(t, B) { B.whoosh(t, .45, .45, 0, B.fx); }, thud(t, B, v = 1) { B.thump(t, v, 52, { bus: B.fx, wet: .15 }); },
+  pluck(t, B, i, pan, v) { const f = hz('C3') * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26][i] / 12), s = B.c.createBufferSource(); s.buffer = B.string(f, 1.2, 0); B.chain(s, B.at(.3 + .5 * v, pan, .25, B.fx)); s.start(t); },
+  shout(t, B) { B.crowd(t, .7, 1.1); B.brass(t, ['C4', 'E4', 'G4', 'C5'], .7, .8); },
+};
+
 /* ---------------------------------------------------------------- live, in your browser */
-let c, B, master, timer, show = null, next = 0, n = 0, scene = 'floors', from = 0, p = 0, last = {}, seenAt = -9, quiet = 0, sayT = 0;
+let c, B, master, timer, show = null, next = 0, n = 0, scene = 'floors', from = 0, p = 0, last = {}, seenAt = -9, quiet = 0;
 const now = () => c.currentTime + .02, ready = f => { if (snd.on && c && c.state === 'running') f(now(), B); };
 function beat() { // looks a little way ahead and writes the next beats down
   if (!c || c.state !== 'running') return;
@@ -142,11 +151,6 @@ export const snd = {
   // the story reports where it is; crossing a cue plays it once
   story(name, q) { if (show) { last[name] = q; return; } seenAt = performance.now(); p = { name, p: q }; if (!snd.on) { last[name] = q; return; } const was = last[name] ?? q; last[name] = q; if (q <= was || q - was > .25) return; for (const [s, at, f] of CUES) if (s === name && at > was && at <= q) ready(f); },
   hush(v = 1) { quiet = v; if (B) B.music.gain.setTargetAtTime(v ? 0 : .62, c.currentTime, .15); },
-  tick() { ready((t, B) => { const a = B.at(.22, 0, .1, B.fx); B.chain(B.osc('triangle', 900, t, t + .05), B.env(t, [[.001, .6], [.03, .0001, 1]]), a); }); },
-  pop(loud = 50, pan = 0) { ready((t, B) => { if (t < sayT) return; sayT = t + .07; B.blab(t, loud, pan, 1 + (loud > 60)); }); },
-  say(v = 50) { ready((t, B) => B.blab(t, v, .1, 4)); },
-  page() { ready((t, B) => B.flip(t, .7, 0, B.fx)); }, whoosh() { ready((t, B) => B.whoosh(t, .45, .45, 0, B.fx)); }, thud(v = 1) { ready((t, B) => B.thump(t, v, 52, { bus: B.fx, wet: .15 })); },
-  pluck(i, pan, v) { ready((t, B) => { const f = hz('C3') * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26][i] / 12), s = B.c.createBufferSource(); s.buffer = B.string(f, 1.2, 0); B.chain(s, B.at(.3 + .5 * v, pan, .25, B.fx)); s.start(t); }); },
-  shout() { ready((t, B) => { B.crowd(t, .7, 1.1); B.brass(t, ['C4', 'E4', 'G4', 'C5'], .7, .8); }); },
 };
+for (const k in FX) snd[k] = (...a) => ready((t, B) => FX[k](t, B, ...a));
 paint();
