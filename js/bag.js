@@ -1,6 +1,6 @@
 // Your bag, seen from the bottom of it.
 import { $, $$, el, cl, lerp, calm, hash, every } from './util.js';
-import { S, by, giveBack, due, today, gap } from './state.js';
+import { S, by, giveBack, due, today, gap, mins } from './state.js';
 import { cover } from './popup.js';
 import { snd } from './sound.js';
 
@@ -41,9 +41,9 @@ export function bag({ read, open, go }) {
 
   function words() {
     const n = S.loans.length,
-      mins = S.loans.reduce((s, l) => s + l.pace, 0);
+      daily = S.loans.reduce((s, l) => s + l.pace, 0);
     head.textContent = n ? (n === 1 ? 'One book in the bag.' : `${WORDS[n] || n} books in the bag.`) : 'Just a pencil.';
-    say.textContent = n ? `That’s ${mins} minutes of reading a day.` : 'Put a book in and he’ll look after it until it’s due.';
+    say.textContent = n ? `That’s ${mins(daily)} of reading a day.` : 'Put a book in and he’ll look after it until it’s due.';
     const b = el('button', 'btn y', n ? 'See the dates' : 'Find a book');
     b.onclick = () => {
       close(true);

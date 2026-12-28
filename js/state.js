@@ -11,6 +11,12 @@ export const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStar
   today = () => plus(new Date(), 0),
   gap = (a, b) => Math.round((b - a) / 864e5);
 export const nice = (d) => d.toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' });
+export const mins = (n) =>
+  n < 60
+    ? `${n} ${n === 1 ? 'minute' : 'minutes'}`
+    : n % 60
+      ? `${Math.floor(n / 60)} hr ${n % 60} min`
+      : `${n / 60} ${n === 60 ? 'hour' : 'hours'}`;
 export const need = (b, pace) => Math.max(1, Math.ceil(minutes(b) / pace)),
   due = (l) => plus(day(l.start), need(by(l.id), l.pace) - 1);
 const KEY = 'shhhout',

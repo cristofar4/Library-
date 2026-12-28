@@ -1,22 +1,16 @@
 // A month on the wall. Books are pinned to the day you'll finish them; drag the pin and the reading changes to match.
 import { BOOKS, minutes } from './books.js';
 import { $, $$, el, cl, lerp, calm, hash, seen, once, every, Spring, Sprite, swell, touch } from './util.js';
-import { S, save, watch, by, day, ymd, plus, today, gap, need, due, loans, example, nice } from './state.js';
+import { S, save, watch, by, day, ymd, plus, today, gap, need, due, loans, example, nice, mins } from './state.js';
 import { face } from './inbox.js';
 import { snd } from './sound.js';
 const NS = 'http://www.w3.org/2000/svg',
   INKS = ['#e2261f', '#2450d6', '#0f9467', '#ff8a1c', '#7d3fc9', '#d63a7a'];
 const mk = (t, a) => {
-    const e = document.createElementNS(NS, t);
-    for (const k in a) e.setAttribute(k, a[k]);
-    return e;
-  },
-  mins = (n) =>
-    n < 60
-      ? `${n} ${n === 1 ? 'minute' : 'minutes'}`
-      : n % 60
-        ? `${Math.floor(n / 60)} hr ${n % 60} min`
-        : `${n / 60} ${n === 60 ? 'hour' : 'hours'}`;
+  const e = document.createElementNS(NS, t);
+  for (const k in a) e.setAttribute(k, a[k]);
+  return e;
+};
 export function dates({ read, open, go }) {
   const sec = $('#dates');
   sec.innerHTML = `<div class="wrap dh"><h2 id="h3" data-swell="10,104"></h2><p class="lede"></p></div><div class="wrap dgrid"><div class="cal"><div class="rings" aria-hidden="true"></div><div class="leaf0"></div></div><div class="today"><h3></h3><ul></ul></div></div>`;

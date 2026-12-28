@@ -30,6 +30,7 @@ export function bookPage({ read, text }) {
     pop,
     stop,
     from,
+    going = null,
     busy = false;
   [
     [15, '15 min'],
@@ -137,6 +138,7 @@ export function bookPage({ read, text }) {
     }
   }
   async function open(n, e) {
+    await going;
     from = e;
     await fill(n);
     if (!dlg.open) {
@@ -170,7 +172,7 @@ export function bookPage({ read, text }) {
     await stage();
     busy = false;
   }
-  const close = async () => {
+  async function leave() {
     if (!dlg.open) return;
     snd.thud(0.4);
     if (pop && !calm) {
@@ -179,8 +181,13 @@ export function bookPage({ read, text }) {
         .animate([{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], { duration: 430, easing: 'ease-in' })
         .finished.catch(() => {});
     }
+    if (!dlg.open) return; // the browser closes it itself on a second Escape
+    const gone = new Promise((r) => dlg.addEventListener('close', r, { once: true }));
     dlg.close();
-  };
+    await gone;
+  }
+  // pressing Escape twice closes it once, and the next book waits until this one has gone
+  const close = () => (going ??= leave().finally(() => (going = null)));
   dlg.addEventListener('close', () => {
     stop?.();
     stop = null;

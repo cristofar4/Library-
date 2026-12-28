@@ -195,9 +195,19 @@ export async function foot({ go }) {
       e.style.fontStretch = q.st + '%';
     });
   paint();
+  // he sits on the first h, whatever size the letters are
+  const seat = (row, f, up) => {
+    const z = (zz.size = Math.min(210, Math.max(96, mark.clientWidth * 0.145))),
+      h = L[1];
+    zz.e.style.width = zz.e.style.height = z + 'px';
+    zz.e.style.backgroundSize = `${z * 8}px ${z * 8}px`;
+    zz.show(row, f, 8);
+    zz.e.style.transform = `translate(${h.offsetLeft + h.offsetWidth * 0.2}px,${(h.offsetTop + h.offsetHeight * 0.165 - z * up).toFixed(1)}px)`;
+  };
   if (calm) {
-    zz.show(5, 0, 8);
-    zz.e.style.transform = `translate(${mark.clientWidth * 0.06}px,0)`;
+    const size = new ResizeObserver(() => seat(5, 0, 0.912));
+    size.observe(mark);
+    size.observe(L[1]);
     return;
   }
   once(
@@ -237,15 +247,7 @@ export async function foot({ go }) {
     } else awake = Math.max(0, awake - dt);
     V.forEach((v) => v.step(dt));
     paint();
-    const z = (zz.size = Math.min(210, Math.max(96, mark.clientWidth * 0.145)));
-    zz.e.style.width = zz.e.style.height = z + 'px';
-    zz.e.style.backgroundSize = `${z * 8}px ${z * 8}px`;
-    const a = L[0],
-      b = L[1];
-    if (awake > 0.3) zz.show(6, t * 9, 8);
-    else zz.show(5, t * 3, 8);
-    const x = b.offsetLeft + b.offsetWidth * 0.2,
-      y = b.offsetTop + b.offsetHeight * 0.165;
-    zz.e.style.transform = `translate(${x}px,${(y - z * (awake > 0.3 ? 0.975 : 0.912)).toFixed(1)}px)`;
+    if (awake > 0.3) seat(6, t * 9, 0.975);
+    else seat(5, t * 3, 0.912);
   });
 }
