@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Shhhout: the library that won’t keep quiet</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shhhout, a loud library</title>
+<meta name="claude:search" content="Shhhout is an animated library of 32 whole classic books, free to read in the browser and sorted by how much shouting is in them. It opens with a scroll story about a night librarian called Tobi, then has a pop-up scene for every book, a page-turning reader, a phone for texting a book, a reading calendar, a library card and a short film. Titles include Alice in Wonderland, Moby-Dick, Dracula, Peter Pan and Frankenstein.">
 <meta name="description" content="Thirty-two whole classic books, free to read, sorted by how much shouting is in them. Follow a night librarian through five of them, then pick one and read it.">
-<meta name="claude:search" content="Shhhout library, free classic books, read online, loudest books, storybooks, reader, reading calendar, library card">
 <meta name="theme-color" content="#0a1512">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
@@ -37,8 +37,7 @@
 <section id="shelf" aria-labelledby="h1">
   <div class="wrap head"><h2 id="h1" data-swell="2,112">Pick a volume.</h2></div>
   <form class="wrap find" role="search" onsubmit="return false"><p class="lede">All 32 books, quietest first. The taller the spine, the more shouting inside. We counted every exclamation mark, every word in capitals and every whisper.</p><div><label class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5.5 5.5"/></svg><input id="q" type="search" placeholder="Title, author or mood" aria-label="Search the books" autocomplete="off" enterkeyhint="search"></label><div class="chips" id="time" role="radiogroup" aria-labelledby="tl"><b id="tl">I have</b></div><div class="chips" id="order" role="radiogroup" aria-labelledby="ol"><b id="ol">In order</b></div></div></form>
-  <div class="rack"><div class="spines" id="spines" role="list"></div><div class="board" aria-hidden="true"></div></div>
-  <p class="wrap none" id="none" role="status" hidden></p>
+  <div class="rack"><p class="none" id="none" role="status"></p><div class="spines" id="spines" role="group" aria-label="The shelf. Use the arrow keys to move along it"></div><div class="board" aria-hidden="true"></div></div>
   <div class="wrap"><div class="player" id="player" aria-live="polite"></div></div>
 </section>
 

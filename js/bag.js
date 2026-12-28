@@ -24,7 +24,7 @@ export function bag({ read, open, go }) {
     const b = by(l.id), li = el('li'), pic = el('button', 'cv'), t = el('div', 'tag'), d = S.places[b.id]?.d || 0, begun = d > .002 && d < .995;
     pic.setAttribute('aria-label', `About ${b.t}`); pic.append(cover(b)); pic.onclick = () => { close(true); open(b); };
     const go = el('button', 'btn r', begun ? 'Carry on' : 'Read'), out = el('button', 'btn p', 'Take it out'); go.onclick = () => { close(true); read(b); }; out.onclick = () => lift(li, b, i);
-    go.setAttribute('aria-label', `${go.textContent} ${b.t}`); out.setAttribute('aria-label', `Take ${b.t} out`);
+    go.setAttribute('aria-label', `${go.textContent} ${b.t}`); out.setAttribute('aria-label', `Take it out, ${b.t}`);
     t.append(el('b', '', b.t), el('span', '', short(due(l)).replace(/^./, c => c.toUpperCase()) + (begun ? `, ${Math.round(d * 100)}% read` : '')), go, out); li.append(pic, t); li.style.setProperty('--r', `${((hash(i, 8) - .5) * 9).toFixed(1)}deg`); return li;
   }
   function fill() { haul.replaceChildren(...S.loans.map(item)); words(); }

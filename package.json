@@ -1,1 +1,9 @@
-{"type":"module","private":true,"name":"flyleaf"}
+{
+  "name": "shhhout",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node tools/serve.cjs 8080",
+    "check": "node tools/check-lines.mjs"
+  }
+}
