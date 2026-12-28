@@ -4,12 +4,11 @@ import { $, $$, el, cl, lerp, calm, hash, seen, once, voice, Spring } from './ut
 import { S, save, watch } from './state.js';
 import { font } from './story/paper.js';
 import { keep } from './keep.js';
+import { cut, pic } from './cut.js';
 import { snd } from './sound.js';
 export const FACES = [['swan3', 'Swallow', '#8fd8c4'], ['rabbit0', 'Rabbit', '#e2261f'], ['cow18', 'Cow', '#ffc21c'], ['beetle2', 'Beetle', '#8be36a'], ['octopus17', 'Octopus', '#ff6b4a'], ['horse14', 'Horse', '#f4a3b8'], ['parrot8', 'Parrot', '#4fd08a'], ['elephant2', 'Elephant', '#7fa4ff'], ['monkey6', 'Monkey', '#ffc21c'], ['tiger0', 'Tiger', '#ff8a1c'], ['hare12', 'Hatter', '#39b7a8'], ['queen15', 'Queen', '#ffd84a'], ['lion5', 'Lion', '#fbf6ea']];
 const LOUD = [...BOOKS].sort((a, b) => a.s - b.s), near = v => LOUD.reduce((a, b) => Math.abs(b.s - v) < Math.abs(a.s - v) ? b : a), INK = '#0a1512', PAPER = '#fbf6ea', W = 760, H = 1120;
-const pics = {}; const pic = src => pics[src] ??= fetch(src).then(r => r.blob()).then(createImageBitmap); const say = v => v < 12 ? 'A whisper' : v < 32 ? 'A murmur' : v < 55 ? 'Ordinary talking' : v < 80 ? 'Loud' : 'Shouting';
-// cut-outs keep a soft white rim; harden it for printing
-const clean = {}; const cut = async n => clean[n] ??= pic(`assets/cut/${n}.webp`).then(b => { const c = document.createElement('canvas'); c.width = b.width; c.height = b.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0); const d = x.getImageData(0, 0, c.width, c.height), p = d.data; for (let i = 0; i < p.length; i += 4) { const a = p[i + 3] / 255; if (a > .16 && a < .8) { p[i] = 251; p[i + 1] = 246; p[i + 2] = 234; } p[i + 3] = 255 * cl((a - .16) / .2); } x.putImageData(d, 0, 0); return c; });
+const say = v => v < 12 ? 'A whisper' : v < 32 ? 'A murmur' : v < 55 ? 'Ordinary talking' : v < 80 ? 'Loud' : 'Shouting';
 const round = (x, a, b, w, h, r) => { x.beginPath(); x.roundRect(a, b, w, h, r); }, slot = x => { x.globalCompositeOperation = 'destination-out'; round(x, W / 2 - 74, 34, 148, 30, 15); x.fill(); x.globalCompositeOperation = 'source-over'; };
 function mark(x, a, y, px, col) { const w = [170, 260, 360, 480, 650, 780, 900], s = [70, 76, 82, 90, 102, 112, 125]; x.fillStyle = col; [...'Shhhout'].forEach((c, i) => { x.font = font(px, w[i], s[i]); x.fillText(c, a, y); a += x.measureText(c).width - px * .02; }); }
 export async function front(x, o) {

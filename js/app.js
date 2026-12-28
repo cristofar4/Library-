@@ -9,6 +9,11 @@ import { reader } from './reader.js';
 import { inbox } from './inbox.js';
 import { dates } from './dates.js';
 import { card } from './card.js';
+import { film } from './film.js';
+import { foot } from './foot.js';
+import { bag } from './bag.js';
+import { menu } from './menu.js';
+import { walkers } from './walkers.js';
 
 // ---- getting about
 function go(id, focus = true) { const e = $(id), y = id === '#story' ? 0 : e.offsetTop + 1, a = scrollY, d = y - a; const land = () => { if (!focus) return; const h = $('h1,h2', e); h.tabIndex = -1; h.focus({ preventScroll: true }); }; if (calm || Math.abs(d) < 4) { scrollTo(0, y); land(); return; } const T = cl(Math.abs(d) / innerHeight * 190, 500, 1500), t0 = performance.now(); snd.whoosh(); let bad = false; const stop = () => { bad = true; }; for (const k of ['wheel', 'touchstart', 'keydown']) addEventListener(k, stop, { once: true, passive: true }); const off = every(() => { const k = cl((performance.now() - t0) / T), q = k < .5 ? 8 * k ** 4 : 1 - 8 * (1 - k) ** 4; if (bad) return off(); scrollTo(0, a + d * q); if (k >= 1) { off(); land(); } }); }
@@ -29,8 +34,11 @@ async function begin() {
 }
 const hero = $('.hero'); if (!calm && !window.NOSTORY) begin().catch(e => { console.warn(e); sec.classList.add('flat'); }); else sec.classList.add('flat');
 
+// ---- the story plays itself, with sound
+function live() { go('#story', false); }
+
 // ---- floors
 const read = reader(), openBook = bookPage({ read, text: b => { go('#inbox', false); texts.talk(b); } }); shelf({ open: openBook });
-const texts = inbox({ read, open: openBook }); dates({ read, open: openBook, go }); card({ go, open: openBook });
+const texts = inbox({ read, open: openBook }); dates({ read, open: openBook, go }); card({ go, open: openBook }); film({ live }); foot({ go }); bag({ read, open: openBook, go }); menu(); walkers();
 $$('[data-swell]').forEach(h => { if (h.textContent.trim() && !h.querySelector('.w')) swell(h); });
 watch(() => { const n = S.loans.length, b = $('#bagn'); b.hidden = !n; b.textContent = n; $('#bagbtn').setAttribute('aria-label', n ? `My bag, ${n} ${n === 1 ? 'book' : 'books'}` : 'My bag, empty'); });
