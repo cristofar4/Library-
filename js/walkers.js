@@ -8,7 +8,7 @@ const ACT = { carry: [0, .97, 7], wipe: [2, .933, 6], read: [3, .917, 3], cheer:
 
 export function walkers() {
   for (const [floor, act, speed, at, line] of CREW) {
-    const slab = $(`.slab[data-floor="${floor}"]`), W = () => slab.clientWidth, z = innerWidth < 900 ? 92 : 132, s = new Sprite('assets/tobi/crew.webp', 8, 8, z), b = el('button', 'bod'), say = el('span', 'mut', line); s.e.classList.add('in'); b.setAttribute('aria-label', 'A small librarian'); b.append(s.e, say); slab.append(b); speak(say, act === 'read' ? 8 : 70);
+    const slab = $(`.slab[data-floor="${floor}"]`), W = () => slab.clientWidth, z = innerWidth < 900 ? 92 : 132, s = new Sprite('assets/tobi/crew.webp', 8, 8, z), b = el('button', 'bod'), say = el('span', 'mut', line); s.e.classList.add('in'); b.setAttribute('aria-label', `A small librarian. ${line}`); b.append(s.e, say); slab.append(b); speak(say, act === 'read' ? 8 : 70);
     let x = at * W(), dir = speed ? (at > .5 ? -1 : 1) : at > .5 ? -1 : 1, up = 0, v = 0, glad = 0, turn = new Spring(dir, 160, 15); const seed = hash(floor, at) * 9;
     const draw = (t, dt) => {
       const a = glad > 0 ? ACT.cheer : ACT[act]; if (glad > 0) glad -= dt; if (v || up) { v -= 1500 * dt; up = Math.max(0, up + v * dt); if (!up) v = 0; }

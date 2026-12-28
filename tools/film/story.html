@@ -1,0 +1,5 @@
+<!doctype html><style>@font-face{font-family:Archivo;src:url(/assets/fonts/archivo.woff2);font-weight:100 900;font-stretch:62% 125%}@font-face{font-family:Literata;src:url(/assets/fonts/literata.woff2);font-weight:200 900}@font-face{font-family:Hand;src:url(/assets/fonts/covered.woff2)}body{margin:0;background:#000;font-family:Archivo}canvas{display:block}</style><canvas id=c></canvas><script type=module>
+import {Story,at} from '/js/story/index.js'; import {timing,kick} from '/js/score.js'; const q=new URLSearchParams(location.search),W=+q.get('w'),H=+q.get('h'),fps=+(q.get('fps')||60); const tm=timing(at),s=new Story(c,{still:true}); s.size(W,H,1); await s.open(); await s.rest(0);
+const o=document.createElement('canvas');o.width=W;o.height=H;const X=o.getContext('2d',{alpha:false});X.imageSmoothingQuality='high';
+window.shoot=i=>{const T=i/fps; if(!s.frame(tm.g(T*2),T)) throw new Error('frame not ready '+i); const [k,x,y]=kick(T*2); X.setTransform(k,0,0,k,W/2+x*W*k,H/2+y*H*k); X.drawImage(c,-W/2,-H/2); const u=o.toDataURL('image/jpeg',.95); return u.slice(23);}; document.title='ok';
+</script>

@@ -7,7 +7,7 @@ QUIET = set('whisper whispered whispering quiet quietly silence silent silently 
 SHOUT = set('cried cry cries shouted shout shouting scream screamed screaming roar roared roaring yell yelled yelling exclaimed bellowed howl howled howling thunder thundered crash crashed bang burst shriek shrieked shrieking loud loudly noise bawled'.split())
 PICK = {  # id: (cloth, loudest line, quietest line)
  'moby-dick': ('#2450d6', '“There she blows!', 'Softly, softly, and steadily, my men.'),
- 'leagues': ('#39b7a8', '“A man! A shipwrecked sailor!”', 'Your dead sleep quietly, at least, Captain, out of the reach of sharks.'),
+ 'leagues': ('#39b7a8', '“Almighty God! enough! enough!”', 'Your dead sleep quietly, at least, Captain, out of the reach of sharks.'),
  'treasure-island': ('#ffc21c', '“Pieces of eight! Pieces of eight! Pieces of eight!”', 'He was a very silent man by custom.'),
  'frankenstein': ('#17161b', 'monster! Ugly wretch!', 'We rest; a dream has power to poison sleep.'),
  'dracula': ('#e2261f', '“Look! Look! Look!', 'Lucy is asleep and breathing softly.'),
@@ -46,7 +46,7 @@ def raw(t, play):
 score = lambda n, e, s, q, c: (e + 1.6 * s + .3 * min(c, 2 * n / 1000) - .5 * q) / n * 1000
 out, bad = {}, []
 for k, (cloth, L, Q) in PICK.items():
-    P = [p.replace('_', '') for p in json.load(open(f'{B}/{k}.json')) if not p.startswith('# ')]; txt = ' '.join(' '.join(P).split()); play = k == 'midsummer'
+    P = [p.replace('_', '') for p in json.load(open(f'{B}/{k}.json')) if p[0] != '#']; txt = ' '.join(' '.join(P).split()); play = k == 'midsummer'
     for q in (L, Q):
         if q not in txt: bad.append((k, q))
     n, e, s, q, c = raw(txt, play); out[k] = dict(k=cloth, s=score(n, e, s, q, c), ex=e, sh=s, hu=q, L=L, Q=Q)
