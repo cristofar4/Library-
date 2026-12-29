@@ -92,7 +92,8 @@ export function race() {
   $('#race-cheer button').addEventListener('pointerdown', () => { if (state !== 'race') return; const d = D[mine], t = clock.t; taps = taps.filter(q => t - q < 1.15); taps.push(t); if (taps.length > 8 && !d.over) { d.over = 1.1; taps = []; tell(d, 'You called?', 1.1); sound('yip'); } else { d.cheer = Math.min(1, d.cheer + .16); sound('squeak'); buzz(6); const r = box.getBoundingClientRect(), [x, y] = project(d.wx, d.y, d.h * 1.1); crumbs(r.left + x, r.top + y, 3, ['#e3f740', '#fff']); } });
 
   TEAM.forEach((d, i) => { const b = el('button', '', `<img src="./img/run/${d.k}.webp" alt="" loading="lazy" style="height:${{ noodle: 22, domino: 40, miso: 40 }[d.k] || 34}px">`); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-label', `${d.name}, ${d.kind}`); b.onclick = () => { choose(i); sound('click'); sound('yip'); }; $('#race-pick').append(b); const li = el('li', '', `<img src="./img/run/${d.k}.webp" alt="" loading="lazy">`); D[i].li = li; $('#race-pos').append(li); });
-  function choose(i) { mine = i; [...$('#race-pick').children].forEach((b, k) => b.setAttribute('aria-checked', k === i)); D.forEach((d, k) => d.li.classList.toggle('me', k === i)); $('#race-who').innerHTML = `<b>${TEAM[i].name}</b>, ${TEAM[i].kind}. ${TEAM[i].about}`; D[i].hop = .5; }
+  let floor = 0, edge = 0; const low = () => { const a = $('#race-who').getBoundingClientRect(), b = box.getBoundingClientRect(); floor = a.top - b.top - 8; edge = a.left - b.left; };
+  function choose(i) { mine = i; [...$('#race-pick').children].forEach((b, k) => b.setAttribute('aria-checked', k === i)); D.forEach((d, k) => d.li.classList.toggle('me', k === i)); $('#race-who').innerHTML = `<b>${TEAM[i].name}</b>, ${TEAM[i].kind}. ${TEAM[i].about}`; low(); D[i].hop = .5; }
   choose(3);
 
   const st = new Stage($('#c-race'), {
@@ -102,7 +103,7 @@ export function race() {
       S = { g: program(gl, FULL, GROUND), full: full(gl), paint: program(gl, PVS, PFS), q: geometry(gl, [2], new Float32Array([0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 1])), dust: program(gl, DVS, DFS), dg: geometry(gl, [4], new Float32Array(0), null, gl.DYNAMIC_DRAW), headA: 1 }; D.forEach(d => d.dog.init(gl));
       S.head = paint(gl, [{ t: 'Different sizes.', w: 500, s: .93, lh: 1.06 }, { t: 'Same zoomies.', w: 1000 }], 210); S.headS = paint(gl, [{ t: 'Different', w: 500, s: .98, lh: .98 }, { t: 'sizes.', w: 500, s: .98, lh: 1.04 }, { t: 'Same', w: 1000 }, { t: 'zoomies.', w: 1000 }], 190); S.nums = D.map((_, i) => paint(gl, [{ t: String(i + 1), w: 1000 }], 150)); S.marks = ['10 m', '20 m', 'No digging', '30 m', '40 m', 'Nearly', '50 m'].map(t => paint(gl, [{ t, w: 1000 }], 150)); S.fin = paint(gl, [{ t: 'Finish', w: 1000 }], 170); S.good = paint(gl, [{ t: 'Good', w: 1000 }, { t: 'dogs.', w: 1000 }], 190);
     },
-    size(w, h) { W = w; H = h; small = w < 820; },
+    size(w, h) { W = w; H = h; small = w < 700; low(); },
     draw(gl, dt, t) {
       W = this.w; H = this.h; const s = this; if (state === 'idle') { S.headA = damp(S.headA, 1, 3, dt); cam.x += 5.4 * dt; D.forEach(d => { d.off = damp(d.off, PACK[d.k] * (small ? .62 : 1.12) + Math.sin(t * .5 + d.i * 2) * .28, 1.6, dt); d.vx = 6.4; d.x = cam.x + d.off; d.fly = 0; if (d.hop > 0) { d.hop -= dt; d.fly = Math.sin((1 - d.hop / .5) * Math.PI) * .45; } }); }
       if (state === 'race' || state === 'out') {
@@ -110,7 +111,10 @@ export function race() {
         // on a phone the camera is led by its own lag, so your dog stays in the picture
         const lead = Math.max(...D.map(d => d.x)), me = D[mine].x, want = small ? me - .20 + clamp((lead - me) * .28, 0, .50) + D[mine].vx / 3.2 : Math.max(me + .4, Math.min(me + 2.5, lead - 1.2)); cam.x = damp(cam.x, Math.min(want, LEN + 5), 3.2, dt); if (state === 'race') D.forEach(d => { d.li.style.transform = `translateX(${clamp((d.x + 1) / LEN) * $('#race-pos').clientWidth}px)`; });
       } cam.pull = damp(cam.pull, state === 'race' ? .5 : 0, 2, dt); cam.up = damp(cam.up, state === 'idle' ? 0 : 1, 1.8, dt); for (const d of D) { d.wx = d.x; d.face = damp(d.face, d.dir, 14, dt); if (Math.abs(d.face) < .06) d.face = .06 * Math.sign(d.dir); gallop(d, dt); d.dog.breath = Math.sin(t * 9 + d.i) * .006; }
-      look(t); gl.viewport(0, 0, this.c.width, this.c.height); const hd = small ? S.headS : S.head, [gx, gy] = ground(W * .50, H * (small ? .60 : .665)), px = project(gx + .5, gy, 0)[0] - project(gx - .5, gy, 0)[0], hw = W * (small ? .70 : .60) / px, hh = hw / hd.a;
+      look(t); gl.viewport(0, 0, this.c.width, this.c.height); const hd = small ? S.headS : S.head;
+      // the headline lies above the runner's name, however short the screen is
+      let gx, gy, hw, hh; const lay = (y, k) => { [gx, gy] = ground(W * (small ? .445 : .50), y); hw = W * k / (project(gx + .5, gy, 0)[0] - project(gx - .5, gy, 0)[0]); hh = hw / hd.a; const base = gy - hh * (small ? .43 : .37), [ax, ay] = project(gx - hw * .5, base, 0), [bx, by] = project(gx + hw * .5, base, 0); return lerp(ay, by, clamp((edge - ax) / (bx - ax))); };
+      let y = H * (small ? .60 : .665), k = small ? .70 : .60; k *= 1 - .10 * clamp((lay(y, k) - floor) / 60); for (let i = 0; i < 3; i++) y -= Math.max(0, lay(y, k) - floor) * .85;
       S.g.use({ u_hd: hd.tex, u_hr: [gx - hw * .5, gy - hh * .5, hw, hh], u_ha: S.headA > .01 ? S.headA : 0, u_inv: inv, u_mine: D[mine].lane, u_len: state === 'idle' || state === 'line' && S.headA > .6 ? 1e5 : LEN }); S.full.draw();
       // words painted on the rubber
       if (S.headA > .01) sign(hd, gx - hw * .5, gy - hh * .5, hh, S.headA);
