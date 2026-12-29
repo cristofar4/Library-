@@ -1,0 +1,23 @@
+<a class="skip" href="#map">Skip to the dogs</a>
+<header class="nav" id="nav">
+  <div class="nav-pill">
+    <a class="logo" href="#top">PAWSOME</a>
+    <nav class="track" id="track" aria-label="Main">
+      <ul id="labels"></ul>
+    </nav>
+    <div class="nav-r">
+      <button class="purse" id="purse" type="button" aria-label="Treats given. Throw one to Frank"><i class="bone"></i><b>0</b></button>
+      <button class="round" id="sound" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z"/><path class="on" d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+      <a class="btn ball small" href="#jobs">Apply</a>
+      <button class="round" id="burger" type="button" aria-expanded="false" aria-controls="menu" aria-label="Open the menu"><i></i><i></i></button>
+    </div>
+  </div>
+  <canvas id="c-frank" aria-hidden="true"></canvas>
+  <ul id="labels2" aria-hidden="true"></ul>
+</header>
+<div class="menu" id="menu" hidden role="dialog" aria-modal="true" aria-label="Menu">
+  <canvas id="c-long" aria-hidden="true"></canvas><canvas id="c-head" aria-hidden="true"></canvas>
+  <p class="menu-t">Frank is the menu.<br>All of him.</p>
+  <ul id="menu-l"></ul>
+  <button class="round" id="shut" type="button" aria-label="Close the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>

@@ -1,0 +1,42 @@
+// Things every scene shares: a message bus, sounds made on the spot (no audio files), and treats.
+import { $, clamp, clock, ease, el, pointer, rand, tick, tween } from './core.js';
+
+const hear = {}; export const bus = { on: (n, f) => ((hear[n] ??= []).push(f), f), emit: (n, v) => (hear[n] || []).forEach(f => f(v)) };
+export const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem('pawsome.' + k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('pawsome.' + k, JSON.stringify(v)); } catch { /* private mode */ } } };
+
+/* ---------- sound: off until asked for ---------- */
+let ac, out, noise; export let loud = false;
+export function setSound(on) {
+  loud = on; bus.emit('sound', on); if (!on) { ac?.suspend(); return; }
+  if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createDynamicsCompressor(); const g = ac.createGain(); g.gain.value = .7; out.connect(g).connect(ac.destination); noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  ac.resume(); sound('bark');
+}
+const env = (t, a, d, v) => { const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); g.connect(out); return g; };
+const tone = (t, type, f0, f1, d, v, a = .005) => { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); o.connect(env(t, a, d, v)); o.start(t); o.stop(t + d + a + .05); return o; };
+const hiss = (t, f0, f1, q, d, v, a = .01, type = 'bandpass') => { const s = ac.createBufferSource(), b = ac.createBiquadFilter(); s.buffer = noise; s.loop = true; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + d); s.connect(b).connect(env(t, a, d, v)); s.start(t, Math.random()); s.stop(t + d + a + .05); };
+function woof(t, f, v = .5) { // throat, mouth, breath
+  const o = ac.createOscillator(), g = env(t, .012, .15, v), a = ac.createBiquadFilter(), b = ac.createBiquadFilter(), w = ac.createWaveShaper(); w.curve = Float32Array.from({ length: 256 }, (_, i) => Math.tanh((i / 128 - 1) * 4));
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(f * .8, t); o.frequency.linearRampToValueAtTime(f * 1.35, t + .04); o.frequency.exponentialRampToValueAtTime(f * .55, t + .17);
+  a.type = b.type = 'bandpass'; a.frequency.setValueAtTime(f * 2.2, t); a.frequency.linearRampToValueAtTime(f * 4.4, t + .05); a.frequency.linearRampToValueAtTime(f * 1.8, t + .16); a.Q.value = 2.2; b.frequency.value = f * 7; b.Q.value = 3; o.connect(w); w.connect(a).connect(g); w.connect(b).connect(g); o.start(t); o.stop(t + .2); hiss(t, f * 6, f * 3, 1, .1, v * .35);
+}
+const S = {
+  bark: (t, f = 260) => { woof(t, f); if (Math.random() < .6) woof(t + .21, f * 1.05); }, yip: t => woof(t, 560, .35), boof: t => woof(t, 150, .6),
+  lick: t => { hiss(t, 700, 2300, 3.5, .20, .22, .05); hiss(t + .05, 1500, 500, 6, .13, .16, .02); }, splat: t => { hiss(t, 900, 120, 1, .28, .55, .005, 'lowpass'); hiss(t + .02, 3000, 500, 2, .5, .10, .06); },
+  boing: t => { tone(t, 'sine', 190, 520, .20, .16); tone(t + .1, 'sine', 520, 330, .22, .08); }, pop: t => tone(t, 'sine', 320, 900, .07, .22), click: t => { tone(t, 'triangle', 1500, 600, .035, .22, .001); hiss(t, 2600, 1400, 4, .03, .2, .001); }, tock: t => { tone(t, 'triangle', 520, 300, .06, .3, .001); hiss(t, 1300, 700, 3, .04, .24, .001); },
+  crunch: t => { for (let i = 0; i < 5; i++) hiss(t + i * .055 + rand(.02), rand(1400, 3600), 700, 2, .035, .32, .002); }, squeak: t => { for (const i of [0, 1]) { const o = tone(t + i * .14, 'square', i ? 1500 : 1050, i ? 980 : 1720, .10, .05); o.detune.value = 20; } }, whoosh: t => hiss(t, 300, 1700, 1.2, .5, .22, .2),
+  ding: t => { tone(t, 'sine', 1320, 1318, .7, .12, .002); tone(t + .09, 'sine', 1760, 1758, .9, .10, .002); }, paper: t => { hiss(t, 3800, 5200, 1.4, .09, .14); hiss(t + .1, 3000, 4200, 1.4, .07, .10); }, snore: t => hiss(t, 180, 90, 5, .9, .5, .35), step: t => hiss(t, 500, 240, 2, .04, .14, .002), stamp: t => { tone(t, 'sine', 160, 60, .12, .6, .002); hiss(t, 900, 300, 1, .06, .3, .002); },
+};
+let lastS = {}; export const sound = (n, ...a) => { if (!loud || !ac || document.hidden) return; const now = ac.currentTime; if (now - (lastS[n] || -9) < .05) return; lastS[n] = now; S[n]?.(now + .005, ...a); };
+export const buzz = ms => { try { navigator.vibrate?.(ms); } catch { /* not allowed */ } };
+
+/* ---------- treats: throw one at any dog, from anywhere ---------- */
+export const purse = { n: store.get('treats', 0) };
+export function treat(to, eat, from = [pointer.x, pointer.y], big = 1) {
+  const e = el('i', 'treat'); e.style.backgroundImage = 'url(./img/treat.webp)'; document.body.append(e); const spin = rand(-9, 9), hop = rand(90, 170); sound('whoosh');
+  return tween(.62, (k, t) => { const [x, y] = to(), X = from[0] + (x - from[0]) * t, Y = from[1] + (y - from[1]) * t - Math.sin(Math.PI * t) * hop, s = big * (1.15 - .45 * t); e.style.transform = `translate(${X}px,${Y}px) translate(-50%,-50%) rotate(${spin * t}rad) scale(${s})`; }).then(() => {
+    e.remove(); sound('crunch'); buzz(12); purse.n++; store.set('treats', purse.n); bus.emit('treat', purse.n); const [x, y] = to(); crumbs(x, y); eat?.();
+  });
+}
+export function crumbs(x, y, n = 9, c = ['#d99a4e', '#b87333', '#f0c27a']) {
+  for (let i = 0; i < n; i++) { const e = el('i', 'crumb'); const a = rand(-Math.PI, 0), v = rand(60, 210), r = rand(2, 5), dx = Math.cos(a) * v; let vy = Math.sin(a) * v; e.style.cssText = `background:${c[i % c.length]};width:${r * 2}px;height:${r * 1.6}px`; document.body.append(e); tween(rand(.45, .8), (k, t) => { const q = t * .8; e.style.transform = `translate(${x + dx * q}px,${y + vy * q + 520 * q * q}px) rotate(${t * 9}rad)`; e.style.opacity = 1 - t ** 4; }).then(() => e.remove()); }
+}

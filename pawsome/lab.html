@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><title>rig lab</title><body style="margin:0;background:#78a8eb"><div style="position:relative;width:100vw;height:100vh"><canvas id="c" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div>
+<script type="module">
+import { getGL, place } from '/src/lib/gl.js'; import { Dog } from '/src/lib/dog.js';
+const q = new URLSearchParams(location.search), c = document.getElementById('c'), W = innerWidth, H = innerHeight; c.width = W; c.height = H; const gl = getGL(c, { aa: true });
+const poses = JSON.parse(q.get('p') || '[{}]'), names = q.get('d').split(',');
+gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); const cw = W / poses.length, ch = H / names.length;
+for (const [r, n] of names.entries()) { const d = new Dog(n); await d.load(); d.init(gl); const s = Math.min(ch * .86, cw * .94 / d.asp);
+  poses.forEach((P, i) => { for (const k in d.j) Object.assign(d.j[k], { a: 0, x: 0, y: 0, sx: 1, sy: 1 }, P[k]); d.turn = P.turn || [0, 0]; d.look = P.look || [0, 0]; d.blink = P.blink || [0, 0]; d.draw(place(W, H, cw * (i + .5) - s * d.asp / 2, ch * r + ch * .1, s)); }); }
+document.title = 'ready';
+</script>

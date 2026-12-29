@@ -1,0 +1,21 @@
+.skip { position: fixed; z-index: 99; left: 16px; top: -80px; background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 12px; } .skip:focus { top: 16px; }
+.nav { --h: 72px; position: fixed; z-index: 50; top: 10px; left: 50%; width: min(1240px, 100vw - 40px); height: var(--h); translate: -50% 0; transition: translate .7s var(--out); }
+.nav-pill { position: absolute; inset: 20px 0 2px; display: flex; align-items: center; border-radius: 99px; background: #ffffffc9; -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); box-shadow: 0 10px 34px #0b2a6a1f, inset 0 0 0 1px #ffffff8c; padding: 0 6px 0 22px; }
+.logo { font: 940 20px/1 var(--head); font-stretch: 92%; letter-spacing: -.01em; text-decoration: none; }
+.track { position: relative; flex: 1; align-self: stretch; margin: 0 4px 0 24px; } .track ul { position: absolute; inset: 0; } #labels2 { position: absolute; } .track li, #labels2 li { position: absolute; top: 0; height: 100%; display: flex; align-items: center; } .track a, #labels2 span { display: block; padding: 10px 0; font-size: 14px; font-weight: 630; text-decoration: none; white-space: nowrap; transform: translateY(var(--y, 0)); }
+#labels2 { pointer-events: none; color: #fff6ea; clip-path: inset(-20px calc(100% - var(--cut, 0px)) -20px 0); } #labels2 span { text-shadow: 0 1px 2px #2a1205b0; }
+#labels2 li.now span { color: #eaff57; }
+#c-frank { position: absolute; left: 0; top: 0; pointer-events: none; }
+.nav-r { display: flex; align-items: center; gap: 5px; } .round { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; transition: background .25s; } .round svg { width: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } @media (hover: hover) { .round:hover, .purse:hover { background: #0b1b3a12; } }
+#sound .on { display: none; } #sound[aria-pressed=true] .on { display: block; } #sound[aria-pressed=true] .off { display: none; }
+.purse { display: flex; align-items: center; gap: 4px; height: 40px; padding: 0 11px 0 13px; border-radius: 99px; font-weight: 680; font-size: 14px; font-variant-numeric: tabular-nums; } .purse.hop .bone { animation: hop .5s var(--back); } @keyframes hop { 40% { transform: translateY(-9px) rotate(-18deg) scale(1.2); } }
+.btn.small { min-height: 40px; padding: 0 19px; font-size: 14.500px; } #burger { display: none; }
+#burger i { display: block; width: 19px; height: 2.500px; border-radius: 9px; background: currentColor; grid-area: 1/1; } #burger i:first-child { translate: 0 -4px; } #burger i:last-child { translate: 0 4px; }
+.menu { position: fixed; inset: 0; z-index: 60; background: linear-gradient(#2d8bff, #69bbff 52%, #cfeaff); opacity: 0; transition: opacity .3s; overscroll-behavior: contain; } .menu.open { opacity: 1; } .menu canvas { position: absolute; left: 0; top: 0; pointer-events: none; }
+.menu li { position: absolute; left: 0; right: 0; } .menu li a { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 800 var(--fs, 30px)/1 var(--head); letter-spacing: -.01em; color: #fff8ee; text-decoration: none; text-shadow: 0 2px 5px #2a120599; opacity: 0; scale: .7; transition: opacity .25s, scale .5s var(--back); } .menu li.in a { opacity: 1; scale: 1; } .menu li a[aria-current] { color: var(--ball); }
+.menu-t { position: absolute; left: 20px; top: 20px; color: #fff; font-weight: 600; line-height: 1.25; font-size: 15px; } #shut { position: absolute; right: 16px; top: 16px; width: 50px; height: 50px; background: #fff; } #shut svg { stroke-width: 2.600; }
+@media (max-width: 1000px) {
+  .nav { --h: 64px; width: calc(100vw - 24px); top: 8px; } .nav-pill { inset: 17px 0 2px; padding: 0 3px 0 10px; } .logo, .nav-r .btn, #sound, .purse { display: none; } #burger { display: grid; } .track { margin: 0; } #labels { opacity: 0; pointer-events: none; } #labels2 { clip-path: none; } #labels2 li { opacity: 0; transition: opacity .25s; } #labels2 li.now { opacity: 1; } #labels2 span { font-size: 15px; }
+}
+.nav.away { translate: -50% -130%; }
+@media print { .nav, .menu { display: none; } }

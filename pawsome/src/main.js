@@ -1,0 +1,10 @@
+import './styles/main.css';
+import './styles/nav.css';
+import './styles/footer.css';
+import { root, start } from './lib/core.js';
+import { footer } from './scenes/footer.js';
+import { hero } from './scenes/hero.js';
+import { nav } from './scenes/nav.js';
+root.classList.add('js'); start();
+const N = nav(), H = hero(), F = footer();
+if (import.meta.env.DEV) Object.assign(window, { N, H, F });
