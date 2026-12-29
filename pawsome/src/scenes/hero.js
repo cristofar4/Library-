@@ -134,7 +134,7 @@ export function hero() {
     load: async () => { await Promise.all([dog.load(), document.fonts.load('900 60px Head').catch(() => {})]); return {}; },
     init(gl) {
       prog = { sky: program(gl, FULL, SKY), smear: program(gl, PX, SMEAR), tongue: program(gl, TONGUE_V, TONGUE_F), glass: program(gl, FULL, GLASS), full: full(gl), dyn: geometry(gl, [2], new Float32Array(12)), unit: geometry(gl, [2], new Float32Array([0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 1])) };
-      dog.init(gl); word.init(gl); A = cream = null; layout(this.w, this.h); this.o.size.call(this, this.w, this.h);
+      dog.init(gl); word.init(gl); A = cream = signTex = null; layout(this.w, this.h); this.o.size.call(this, this.w, this.h);
       if (calm) { arrive = 1; smear(0); wipeAll(); cleared(); } else { smear(0); setTimeout(() => { sound('boing'); }, 200); setTimeout(work, 1350); }
     },
     size(w, h) {
