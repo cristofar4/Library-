@@ -28,12 +28,13 @@ export function footer() {
   $('#credits-b').addEventListener('click', e => { if (!dlg.showModal) return; e.preventDefault(); e.stopPropagation(); dlg.showModal(); lock(true); sound('paper'); }); $('#credits-x').addEventListener('click', shut); dlg.addEventListener('cancel', e => { e.preventDefault(); shut(); }); dlg.addEventListener('click', e => { if (e.target === dlg) shut(); });
   if (site.email) $('#foot-big').innerHTML = `<a href="mailto:${site.email}">${site.email}</a>`;
   $('#foot-s').innerHTML = (site.social || []).map(s => `<a href="${s.url}" target="_blank" rel="noopener">${s.name}</a>`).join(' ');
-  const layout = (w, h) => { const tall = w < 820, iw = tall ? Math.max(w * 1.95, h * .80) : Math.min(w * .90, h * 1.36), ih = iw * 1296 / 2000; L = { w, h, iw, ih, x: w / 2 - iw / 2, y: h - ih * (tall ? .985 : .955) }; L.at = (u, v) => [L.x + u * iw, L.y + v * ih]; };
+  const layout = (w, h) => { // as big as he can be without his hair in the words above him
+    const tall = w <= 820, high = h > w * .9, top = tall ? 290 : high ? 250 : 94 + clamp(w * .054, 40, 78) * .87, sit = tall ? .985 : .955, iw = Math.min(tall ? Math.max(w * 1.95, h * .80) : high ? w * 1.45 : Math.min(w * .90, h * 1.36), (h - top) / sit * 2000 / 1296), ih = iw * 1296 / 2000; L = { w, h, iw, ih, x: w / 2 - iw / 2, y: h - ih * sit }; L.at = (u, v) => [L.x + u * iw, L.y + v * ih]; };
   const st = new Stage($('#c-floof'), {
     ahead: '100% 0px', px: 2.4e6,
     load: async () => { const [body, ear, tongue] = await Promise.all(['floof', 'floof-ear', 'floof-tongue'].map(n => image(`./img/${n}.webp`))); return { body, ear, tongue }; },
     init(gl) { P = { fur: program(gl, QUAD, FUR), eye: program(gl, QUAD, EYE), stroke: program(gl, FULL, STROKE), fade: program(gl, FULL, `out vec4 o; void main(){ o=vec4(0.); }`), full: full(gl), q: geometry(gl, [2], new Float32Array([0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 1])), body: texture(gl, this.data.body), ear: texture(gl, this.data.ear), tongue: texture(gl, this.data.tongue), none: texture(gl, new ImageData(1, 1), { mip: false }) }; layout(this.w, this.h); nap = target(gl, this.w / 5, this.h / 5, { float: true }); gl.bindFramebuffer(gl.FRAMEBUFFER, nap.fb); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.bindFramebuffer(gl.FRAMEBUFFER, null); },
-    size(w, h) { layout(w, h); if (P && nap) { nap.free(); nap = target(this.gl, w / 5, h / 5, { float: true }); } if (!ball.held) { ball.x = w * (w < 820 ? .82 : .80); ball.y = h * .45; ball.r = w < 820 ? 35 : 42; } },
+    size(w, h) { layout(w, h); if (P && nap) { nap.free(); nap = target(this.gl, w / 5, h / 5, { float: true }); } if (!ball.held) { ball.x = w * (w <= 820 ? .82 : .80); ball.y = h * .45; ball.r = w <= 820 ? 35 : 42; } },
     draw(gl, dt, t) {
       const { w, h, iw, ih } = L, [px, py] = this.at(), head = L.at(.5, .36), over = py > L.at(0, .03)[1] && Math.abs(px - head[0]) < iw * (.24 + .3 * clamp((py - L.y) / ih));
       // hands on: brush the fur

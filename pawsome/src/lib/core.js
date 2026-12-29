@@ -79,14 +79,14 @@ export class Spring {
 export const seen = (e, f, o = {}) => { const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { if (!o.keep) io.disconnect(); f(x); } }), { threshold: o.at ?? .35, rootMargin: o.margin }); io.observe(e); return io; };
 
 /* ---------- a Stage: one WebGL canvas that loads when near, runs when visible, and lets go when far ---------- */
-const live = [];
+const live = []; let known = 1, capped = false;
 export class Stage {
   constructor(canvas, o) {
     this.c = canvas; this.o = o; this.on = false; this.ready = false; this.w = this.h = 0;
     this.box = canvas.parentElement; stages.push(this);
     new IntersectionObserver(([e]) => { this.on = e.isIntersecting; if (this.on) this.boot(); }, { rootMargin: '2% 0px' }).observe(this.box);
     new IntersectionObserver(([e]) => { this.near = e.isIntersecting; if (this.near) this.boot(); }, { rootMargin: o.ahead || '90% 0px' }).observe(this.box);
-    tick((dt, t) => { if (this.on && this.ready) { this.fit(); o.draw.call(this, this.gl, dt, t); this.pace(dt); } });
+    tick((dt, t) => { if (this.on && this.ready) { this.fit(); o.draw.call(this, this.gl, dt, t); this.pace(); } });
   }
   async boot() {
     if (this.gl || this.busy || this.dead || trip) return; this.busy = true;
@@ -95,12 +95,20 @@ export class Stage {
       // phones allow only a few WebGL canvases at once: drop the one we left behind longest ago
       while (live.length >= 4) { const k = live.findIndex(s => !s.near && !s.on); if (k < 0) break; live.splice(k, 1)[0].drop(); }
       this.gl = getGL(this.c, this.o); if (!this.gl) throw Error('no webgl2');
-      live.push(this); this.fit(true); await this.o.init.call(this, this.gl); this.ready = true;
+      live.push(this); this.q ??= known; this.fit(true); await this.o.init.call(this, this.gl); this.ready = true;
       this.o.size?.call(this, this.w, this.h); this.c.classList.add('live'); this.box.classList.add('gl-on');
     } catch (e) { console.warn('stage', this.c.id, e); this.dead = true; this.box.classList.add('gl-off'); this.o.fail?.call(this, e); }
     this.busy = false;
   }
-  pace(dt) { this.slow = damp(this.slow ?? .016, dt, 1.4, dt); this.held = (this.held || 0) + dt; if (this.held > 1.6 && !globalThis.__hq && this.slow > .0235 && (this.q ?? 1) > .55 && !this.o.solid) { this.q = (this.q ?? 1) * .82; this.held = 0; this.slow = .016; this.fit(true); } }
+  // A slow graphics chip gets a slightly softer picture and a much smoother one, and the next scene starts with what
+  // this one learnt. If softer changes nothing (power saving holds a phone at 30 whatever we do) the sharpness comes back.
+  pace() {
+    const now = performance.now(), d = now - (this.last || now); this.last = now; if (capped || this.floor || this.o.solid || globalThis.__hq || d > 1200) return;
+    const m = this.m ??= { t: 0, n: 0, top: 0, was: [] }; m.t += d; m.n++; m.top = Math.max(m.top, d); if (m.t < 1500 || m.n < 5) return;
+    const avg = (m.t - m.top) / (m.n - 1); m.t = m.n = m.top = 0; if (avg < 23) return; m.was.push(avg);
+    if (m.was.length === 3 && avg > m.was[0] * .88) { capped = true; known = 1; this.q = m.q; return this.fit(true); }
+    if (this.q < .5) { this.floor = true; return; } m.q ??= this.q; this.q *= avg > 45 ? .7 : .82; known = Math.min(known, Math.max(.6, this.q + .1)); this.fit(true);
+  }
   drop() { this.ready = false; this.gl.getExtension('WEBGL_lose_context')?.loseContext(); const n = this.c.cloneNode(false); n.classList.remove('live'); this.c.replaceWith(n); this.c = n; this.gl = null; }
   fit(force) {
     const w = this.box.clientWidth, h = this.box.clientHeight; if (!force && w === this.w && h === this.h) return;
