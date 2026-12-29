@@ -22,6 +22,7 @@ function woof(t, f, v = .5) { // throat, mouth, breath
   a.type = b.type = 'bandpass'; a.frequency.setValueAtTime(f * 2.2, t); a.frequency.linearRampToValueAtTime(f * 4.4, t + .05); a.frequency.linearRampToValueAtTime(f * 1.8, t + .16); a.Q.value = 2.2; b.frequency.value = f * 7; b.Q.value = 3; o.connect(w); w.connect(a).connect(g); w.connect(b).connect(g); o.start(t); o.stop(t + .2); hiss(t, f * 6, f * 3, 1, .1, v * .35);
 }
 const S = {
+  tick: t => { tone(t, 'sine', 2100, 1500, .03, .05, .001); }, string: (t, p = .5) => { for (const [m, v] of [[1, .16], [2, .06], [3.01, .03]]) tone(t, 'triangle', (150 + 260 * p) * m, (150 + 260 * p) * m * .997, .5 / m, v, .002); }, shutter: t => { hiss(t, 5200, 2400, 1.2, .03, .34, .001); tone(t, 'square', 210, 90, .03, .10, .001); hiss(t + .075, 3600, 1500, 1.2, .04, .26, .001); },
   bark: (t, f = 260) => { woof(t, f); if (Math.random() < .6) woof(t + .21, f * 1.05); }, yip: t => woof(t, 560, .35), boof: t => woof(t, 150, .6),
   lick: t => { hiss(t, 700, 2300, 3.5, .20, .22, .05); hiss(t + .05, 1500, 500, 6, .13, .16, .02); }, splat: t => { hiss(t, 900, 120, 1, .28, .55, .005, 'lowpass'); hiss(t + .02, 3000, 500, 2, .5, .10, .06); },
   pipe: t => { for (let i = 0; i < 6; i++) hiss(t + i * .155, rand(500, 700), rand(1100, 1500), 2.4, .12, .16, .03); hiss(t + .95, 1600, 300, 1.4, .10, .3, .004); },

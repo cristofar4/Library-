@@ -1,77 +1,71 @@
-// Frank is the menu. The further you scroll, the longer he gets.
-import { $, $$, Spring, calm, clamp, clock, damp, ease, el, goTo, lerp, lock, onSize, pointer, smooth, tick, touch, tween, view } from '../lib/core.js';
-import { Frank, LEN, RUMP, SHOULDER } from '../lib/frank.js';
-import { bus, loud, purse, setSound, sound, treat } from '../lib/play.js';
+// The menu is a leash. A real string (it carries waves) with a steel name tag hanging from it. The tag slides along
+// as you scroll and is engraved with where you are. Tap it for the menu, drag it to travel, or pluck the string.
+import { $, $$, Spring, calm, clamp, clock, el, goTo, lerp, lock, onSize, pointer, tick, touch, view } from '../lib/core.js';
+import { bus, buzz, loud, setSound, sound } from '../lib/play.js';
 
+const N = 48, C2 = 16000;
 export function nav() {
-  const bar = $('#nav'), track = $('#track'), cv = $('#c-frank'), x = cv.getContext('2d'), secs = $$('[data-name]'), items = secs.filter(s => s.dataset.nav != null || s.id === 'top');
-  const list = items.map((s, i) => ({ s, id: s.id, name: s.dataset.nav || 'PAWSOME', i })), L1 = $('#labels'), L2 = $('#labels2'), frank = new Frank();
-  for (const it of list) { it.a = el('li', '', it.i ? `<a href="#${it.id}">${it.name}</a>` : ''); it.b = el('li', '', `<span>${it.name}</span>`); L1.append(it.a); L2.append(it.b); }
-  const E = new Spring(0, 62, 11.5), head = new Spring(0, 90, 9), ear = new Spring(0, 120, 6), pose = { walk: 0, step: 0, wag: 0, blink: 0, tag: 0 };
-  let H = 72, small = false, W = 0, x0 = 0, ready = false, over = null, now = -1, blink = 2, last = '', offs = [], happy = 0, reach = 0;
+  const bar = $('#nav'), cv = $('#c-leash'), x = cv.getContext('2d'), tag = $('#nametag'), word = $('#tag-t'), secs = $$('[data-name]'), list = secs.filter(s => s.dataset.nav != null || s.id === 'top').map((s, i) => ({ s, id: s.id, name: s.dataset.nav || 'Hello', i })), tones = $$('[data-tone], .sheet, .foot');
+  const L = $('#stops'), y = new Float32Array(N + 1), v = new Float32Array(N + 1), bead = new Spring(0, 90, 15), swing = { a: 0, v: 0 }; let ax = 0, bx = 1, w = 1, tw = 80, offs = [], now = -1, k = 1, drag = null, last = '', dark = 1, glow = '', ox = 0, py = 0, menuOpen = false;
+  const Y0 = 21;
+  for (const it of list) { it.a = el('li', '', it.i ? `<a href="#${it.id}">${it.name}</a>` : ''); L.append(it.a); }
 
-  const measure = async () => {
-    small = innerWidth <= 1200; H = parseFloat(getComputedStyle(bar).getPropertyValue('--h')); const k = Math.min(2, devicePixelRatio || 1), r = bar.getBoundingClientRect(), t = track.getBoundingClientRect(); W = r.width; x0 = t.left - r.left; Object.assign(L2.style, { left: x0 + 'px', top: t.top - r.top + 'px', width: t.width + 'px', height: t.height + 'px' });
-    cv.width = (W + 40) * k; cv.height = (H + 34) * k; cv.style.width = W + 40 + 'px'; cv.style.height = H + 34 + 'px'; cv.style.transform = 'translate(-20px,-24px)'; await frank.size(H, k);
-    const U = LEN * H, a0 = U * RUMP + 8, b = t.width - U * .43 - 4, wide = list.map(it => it.b.firstChild.offsetWidth);
-    if (small) { const min = Math.min(118, t.width * .34), max = t.width - U - 2; list.forEach((it, i) => { it.E = lerp(min, max, i / list.length); it.w = wide[i]; }); }
-    else { const show = list.slice(1), sum = show.reduce((s, it, i) => s + wide[i + 1], 0), n = show.length - 1 || 1, a = a0 + clamp(b - a0 - sum - 46 * n, 0, U + 6 - a0), gap = (b - a - sum) / n; let X = a; list[0].b.style.visibility = 'hidden'; show.forEach((it, i) => { it.x = X; it.w = wide[i + 1]; it.a.style.left = it.b.style.left = X + 'px'; X += it.w + gap; it.E = it.x + it.w + 7 - SHOULDER * U; }); list[0].E = a > U * .94 ? 0 : Math.max(0, show[0].E); }
-    const mid = .607 * H - (small ? 17 + (H - 19) / 2 : 20 + (H - 22) / 2); track.style.setProperty('--y0', mid + 'px'); ready = true;
-    offs = items.map(s => s.getBoundingClientRect().top + scrollY); x.setTransform(k, 0, 0, k, 0, 0); last = '';
+  const measure = () => {
+    offs = list.map(it => it.s.getBoundingClientRect().top + scrollY); const wide = innerWidth > 1100, l = $('.logo', bar).getBoundingClientRect(), r = $(wide ? '#sound' : '#burger').getBoundingClientRect(); ax = l.right + (wide ? 34 : 12); bx = r.left - (wide ? 24 : 4); w = bx - ax; k = Math.min(2, devicePixelRatio || 1);
+    cv.width = innerWidth * k; cv.height = 130 * k; cv.style.width = innerWidth + 'px'; cv.style.height = '130px'; tw = tag.offsetWidth; list.forEach(it => { it.a.style.left = at(it.i) + 'px'; }); last = '';
   };
-  onSize(measure); document.fonts?.ready.then(measure); setInterval(() => { offs = items.map(s => s.getBoundingClientRect().top + scrollY); }, 1500);
+  // the tag may not leave the leash, so the stops keep half a tag away from both ends
+  const at = i => lerp(ax + 46, bx - 46, list.length > 1 ? i / (list.length - .4) : 0);
+  onSize(measure); document.fonts?.ready.then(measure); setInterval(() => { offs = list.map(it => it.s.getBoundingClientRect().top + scrollY); }, 1500); bead.set(at(0));
+  const where = () => { const Y = view.y + view.h * .42; let i = 0; while (i < offs.length - 1 && Y >= offs[i + 1]) i++; const n = offs[i + 1] ?? document.documentElement.scrollHeight; return [i, clamp((Y - offs[i]) / Math.max(1, n - offs[i]))]; };
+  const travel = p => { const f = clamp((p - at(0)) / (at(1) - at(0)), 0, list.length - .02), i = Math.floor(f), a = offs[i], b = offs[i + 1] ?? document.documentElement.scrollHeight - view.h; return clamp(lerp(a, b, f - i), 0, document.documentElement.scrollHeight - view.h); };
+  const pluck = (px, d) => { const i = clamp((px - ax) / w) * N; for (let j = 1; j < N; j++) v[j] += d * Math.exp(-((j - i) ** 2) / 7); };
 
-  // where the scroll is, in labels
-  const where = () => { const y = view.y + view.h * .42; let i = 0; while (i < offs.length - 1 && y >= offs[i + 1]) i++; const n = offs[i + 1] ?? document.documentElement.scrollHeight; return [i, clamp((y - offs[i]) / Math.max(1, n - offs[i]))]; };
   tick((dt, t) => {
-    if (!ready || menuOpen) return; const [i, f] = where(), a = list[i], b = list[i + 1];
-    if (i !== now) { now = i; list.forEach((it, k) => { it.b.classList.toggle('now', k === i); it.a.firstElementChild?.toggleAttribute('aria-current', k === i); }); bus.emit('section', a); }
-    const full = track.clientWidth - LEN * H - 4, rest = small ? lerp(a.E, b ? b.E : full, f) : lerp(a.E, b ? b.E : Math.min(full, a.E + 60), smooth(.55, 1, f)); E.to = clamp(over ? over.E - 2 : rest, 0, Math.max(0, full)); E.step(dt);
-    const v = E.v, sp = Math.abs(v); pose.walk += dt * clamp(sp * .055, 0, 17); pose.step = damp(pose.step, smooth(6, 90, sp), 10, dt); happy = damp(happy, 0, .7, dt);
-    const [mx, my] = [pointer.x, pointer.y], r = bar.getBoundingClientRect(), hx = r.left + x0 + E.x + .78 * LEN * H, near = !touch && my < 150 ? smooth(420, 40, Math.abs(mx - hx)) : 0; head.to = clamp(v * .0007, -.2, .25) + near * clamp((my - r.top - .2 * H) / 260, -.35, .35) * Math.sign(mx - hx || 1) + (over ? .16 + Math.sin(t * 13) * .03 : 0) + Math.sin(t * .8) * .025; pose.head = head.step(dt);
-    ear.to = clamp(-v * .0016 - head.v * .10, -.55, .65); pose.ear = ear.step(dt); pose.tag = ear.x * .8; pose.wag = Math.sin(t * (6 + happy * 16)) * (.35 + happy * 1.5 + (over ? .7 : 0)); reach = damp(reach, over ? H * .05 : 0, 9, dt); pose.reach = reach;
-    blink -= dt; if (blink < 0) blink = 2 + Math.random() * 4; pose.blink = blink < .16 ? Math.sin(blink / .16 * Math.PI) : 0;
-    const amp = clamp(sp * .012, 0, 5), sag = clamp(E.x / 900) * 2.4; pose.wave = q => Math.sin(q * 9 - pose.walk * 1.1) * amp * Math.sin(q * Math.PI) + Math.sin(q * Math.PI) * sag;
-    const cut = SHOULDER * LEN * H + E.x, sig = [E.x.toFixed(1), pose.head.toFixed(3), pose.ear.toFixed(3), pose.wag.toFixed(2), pose.blink.toFixed(1)].join(); if (sig === last) return; last = sig;
-    x.save(); x.clearRect(0, 0, W + 40, H + 34); x.translate(20 + x0, 24); x.fillStyle = '#0b1b3a1c'; x.beginPath(); x.ellipse((cut + 20) / 2, H * .985, cut / 2 + 6, 3, 0, 0, 7); x.fill(); frank.draw(x, E.x, pose); x.restore();
-    L2.style.setProperty('--cut', cut + 'px'); const y0 = parseFloat(track.style.getPropertyValue('--y0')) || 0, span = cut - RUMP * LEN * H;
-    if (small) { const it = list[i], X = RUMP * LEN * H + span / 2; it.b.style.left = X - it.w / 2 + 'px'; it.b.style.setProperty('--y', y0 + pose.wave(.5) + 'px'); }
-    else for (const it of list) if (it.i) { const q = clamp((it.x + it.w / 2 - RUMP * LEN * H) / Math.max(1, span)); it.b.style.setProperty('--y', y0 + pose.wave(q) + 'px'); it.a.style.setProperty('--y', y0 + 'px'); }
+    const [i, f] = where();
+    if (i !== now) { now = i; list.forEach((it, j) => it.a.firstElementChild?.toggleAttribute('aria-current', j === i)); tag.classList.add('swap'); setTimeout(() => { word.textContent = list[now].name; tag.classList.remove('swap'); tw = tag.offsetWidth; }, 150); if (!drag) sound('tick'); bus.emit('section', list[i]); }
+    if (menuOpen) return;
+    // which paper is under the bar?
+    let d = 0, gl = ''; for (const s of tones) { const r = s.getBoundingClientRect(); if (r.top <= 34 && r.bottom > 34) { d = s.dataset.tone === 'dark' ? 1 : 0; gl = s.dataset.glow || ''; } } if (gl !== glow) { glow = gl; gl ? bar.style.setProperty('--glow', gl) : bar.style.removeProperty('--glow'); } if (d !== dark) { dark = d; bar.classList.toggle('on-dark', !!d); last = ''; }
+    bead.to = drag?.on ? clamp(pointer.x - drag.dx, ax + tw / 2, bx - tw / 2) : at(i + f); const v0 = bead.v; if (calm) bead.set(bead.to); else bead.step(dt); const acc = clamp((bead.v - v0) / Math.max(dt, .004), -9000, 9000);
+    // the string: every point is pulled by its neighbours, the tag by gravity
+    const n = Math.max(1, Math.ceil(dt * 240)), h = dt / n, j = clamp((bead.x - ax) / w) * N, j0 = Math.min(N - 1, Math.floor(j)), jf = j - j0; const push = clamp(view.v, -3200, 3200) * dt * .10;
+    for (let q = 1; q < N; q++) v[q] -= push * Math.sin(Math.PI * q / N) * 1.2; if (!calm) for (let s = 0; s < n; s++) { for (let q = 1; q < N; q++) v[q] += (C2 * (y[q - 1] - 2 * y[q] + y[q + 1]) + 150 + (q === j0 ? 5200 * (1 - jf) : q === j0 + 1 ? 5200 * jf : 0) - v[q] * 5.5) * h; for (let q = 1; q < N; q++) y[q] += v[q] * h; } else for (let q = 1; q < N; q++) y[q] = 4 * Math.sin(Math.PI * q / N);
+    if (!touch && pointer.x > ax && pointer.x < bx) { const Y = Y0 + y[Math.round((pointer.x - ax) / w * N)]; if ((py - Y) * (pointer.y - Y) < 0 && Math.abs(pointer.y - py) < 120 && !drag) { pluck(pointer.x, clamp((pointer.y - py) * 26, -700, 700)); sound('string', (pointer.x - ax) / w); } } py = pointer.y;
+    swing.v += (-Math.sin(swing.a) * 46 - swing.v * 2.6 - acc / 42 * Math.cos(swing.a)) * dt; swing.v = clamp(swing.v, -14, 14); swing.a = clamp(swing.a + swing.v * dt, -1.1, 1.1); if (calm) swing.a = 0;
+    const Y = Y0 + lerp(y[j0], y[j0 + 1], jf), sig = `${bead.x.toFixed(1)},${Y.toFixed(1)},${swing.a.toFixed(3)},${y[12].toFixed(1)},${y[36].toFixed(1)},${tw}`; if (sig === last) return; last = sig;
+    x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, innerWidth, 130); x.strokeStyle = dark ? '#f3f1ec' : '#0a0b0d'; x.globalAlpha = .82; x.lineWidth = 1.4; x.lineCap = 'round'; x.beginPath(); x.moveTo(ax, Y0); for (let q = 1; q < N; q++) { const X = ax + w * q / N, X1 = ax + w * (q + 1) / N; x.quadraticCurveTo(X, Y0 + y[q], (X + X1) / 2, Y0 + (y[q] + y[q + 1]) / 2); } x.lineTo(bx, Y0); x.stroke(); x.globalAlpha = 1; x.fillStyle = x.strokeStyle; for (const X of [ax, bx]) { x.beginPath(); x.arc(X, Y0, 2.4, 0, 7); x.fill(); }
+    // the split ring
+    const s = Math.sin(swing.a), c = Math.cos(swing.a); x.save(); x.translate(bead.x, Y); x.rotate(-swing.a * .6); x.lineWidth = 1.9; x.strokeStyle = '#8d8f91'; x.beginPath(); x.arc(0, 5.4, 5.6, 0, 7); x.stroke(); x.lineWidth = .8; x.strokeStyle = '#fff'; x.beginPath(); x.arc(-.4, 5, 5.6, 2.6, 4.6); x.stroke(); x.restore();
+    tag.style.transform = `translate(${(bead.x - tw / 2 - s * 6).toFixed(2)}px,${(Y + 8.5 + (1 - c) * 4).toFixed(2)}px) rotate(${(-swing.a).toFixed(4)}rad)`; tag.style.setProperty('--g', (48 + swing.a * 110 + (bead.x - ax) / w * 34).toFixed(1) + '%');
   });
 
-  /* ---------- clicks ---------- */
-  const go = id => { sound('yip'); goTo('#' + id); history.replaceState(null, '', '#' + id); };
-  addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a) return; const id = a.getAttribute('href').slice(1); if (!document.getElementById(id)) return; e.preventDefault(); if (menuOpen) behind(id); else go(id); });
-  // from the long dog: the page changes behind him, then he lets go
-  const behind = id => { sound('yip'); list.forEach(it => it.m.firstChild.toggleAttribute('aria-current', it.id === id)); goTo('#' + id, 0, true); history.replaceState(null, '', '#' + id); setTimeout(shut, calm ? 0 : 340); };
-  if (!touch) for (const it of list.slice(1)) { it.a.addEventListener('pointerenter', () => { over = it; sound('step'); }); it.a.addEventListener('pointerleave', () => { over = null; }); }
-  const say = () => { $('#purse b').textContent = purse.n; }; say(); bus.on('treat', () => { say(); const p = $('#purse'); p.classList.remove('hop'); void p.offsetWidth; p.classList.add('hop'); happy = 1; });
-  const mouth = () => { const r = bar.getBoundingClientRect(); return [r.left + x0 + E.x + .985 * LEN * H, r.top + .21 * H]; };
-  $('#purse').addEventListener('click', e => { const r = e.currentTarget.getBoundingClientRect(); treat(mouth, () => { happy = 1.6; head.v = 6; }, [r.left + 20, r.top + 20], .5); });
-  $('#sound').addEventListener('click', e => { setSound(!loud); }); bus.on('sound', on => $('#sound').setAttribute('aria-pressed', on));
+  /* ---------- the tag: tap for the menu, drag to travel ---------- */
+  tag.addEventListener('pointerdown', e => { tag.setPointerCapture(e.pointerId); drag = { x0: e.clientX, dx: e.clientX - bead.x, on: false }; });
+  tag.addEventListener('pointermove', e => { if (!drag) return; if (!drag.on && Math.abs(e.clientX - drag.x0) > 6) { drag.on = true; buzz(8); } if (drag.on) { scrollTo({ top: travel(clamp(e.clientX - drag.dx, ax + 46, bx)), behavior: 'instant' }); } });
+  const up = () => { const d = drag; drag = null; return d; }; tag.addEventListener('pointerup', () => { if (up()?.on) tag.dataset.dragged = 1; }); tag.addEventListener('pointercancel', up); tag.addEventListener('click', () => { if (tag.dataset.dragged) { delete tag.dataset.dragged; return; } open(); });
 
-  /* ---------- on a phone: the long, long dog ---------- */
-  const menu = $('#menu'), cl = $('#c-long'), ch = $('#c-head'), ul = $('#menu-l'), long = new Frank(); let menuOpen = false, run = 0, tailOff;
-  list.forEach((it, i) => { it.m = el('li', '', `<a href="#${it.id}">${i ? it.name : 'Front desk'}</a>`); ul.append(it.m); });
-  async function open() {
-    if (menuOpen) return; menuOpen = true; const me = ++run; menu.hidden = false; lock(true); $('#burger').setAttribute('aria-expanded', 'true'); void menu.offsetWidth; menu.classList.add('open'); sound('boing'); $('#shut').focus({ preventScroll: true });
-    const w = innerWidth, h = innerHeight, k = Math.min(2, devicePixelRatio), n = list.length, top = 118, bottom = h - 74, gap = (bottom - top) / (n - 1), th = Math.min(60, gap * .66), F = th / .30, U = LEN * F, R = gap / 2, m = R + th / 2 + 12, xl = m, xr = w - m;
-    ul.style.setProperty('--fs', Math.min(33, th * .54) + 'px'); list.forEach((it, i) => { it.m.style.top = top + gap * i - th / 2 + 'px'; it.m.style.height = th + 'px'; it.m.classList.remove('in'); it.m.firstChild.toggleAttribute('aria-current', i === now); });
-    // the way his body goes: along, round, back, round ...
-    const P = [], push = (X, Y, a) => { P.push([X, Y, a]); }, st = 3; const sx = Math.max(xl, U * .30 + 26), lap = 9;
-    for (let i = 0; i < n; i++) { const Y = top + gap * i, right = i % 2 === 0, A = i === 0 ? sx : right ? xl : xr, Z = i === n - 1 ? (right ? w - U * .47 : U * .47) : right ? xr : xl, d = Math.sign(Z - A); for (let X = i ? A : A - lap; (Z - X) * d > 0; X += st * d) push(X, Y, right ? 0 : Math.PI); if (i < n - 1) { const cx = Z, cy = Y + R, s = right ? 1 : -1; for (let q = 0; q < Math.PI; q += st / R) push(cx + Math.sin(q) * R * s, cy - Math.cos(q) * R, right ? q : Math.PI - q); } }
-    for (const c of [cl, ch]) { c.width = w * k; c.height = h * k; c.style.width = w + 'px'; c.style.height = h + 'px'; c.getContext('2d').setTransform(k, 0, 0, k, 0, 0); }
-    await long.size(F, k); if (me !== run) return; const c = cl.getContext('2d'), g = ch.getContext('2d'), even = (n - 1) % 2 === 0;
-    // shadow first, coat on top; the rear end sits at the start
-    const off = [sx - .30 * U, top - .606 * F]; const rearEnd = wag => { c.save(); c.translate(...off); long.tail(c, wag); long.back(c, { walk: 0, step: 0 }); c.restore(); };
-    const place = (e, t) => { const p = P[Math.min(P.length - 1, e)], fin = e >= P.length - 1; g.clearRect(0, 0, w, h); g.save(); const flip = Math.cos(p[2]) < 0; g.translate(p[0], p[1]); if (!fin || flip) { g.rotate(p[2]); if (flip) g.scale(1, -1); } g.translate(-SHOULDER * U + .10 * U, -.606 * F); long.front(g, { walk: t * 14, step: fin ? 0 : .8, head: fin ? Math.sin(t * 1.3) * .05 - .02 : .08 * Math.sin(t * 20), ear: fin ? Math.sin(t * 2.1) * .06 : .25 * Math.sin(t * 17), tag: Math.sin(t * 3) * .1, blink: t % 3.4 < .15 ? 1 : 0 }); g.restore(); };
-    rearEnd(0); let done = 0; const lay = to => { const at = d => { const p = P[Math.min(P.length - 1, Math.round(d / st))]; return [p[0], p[1], p[2] || .0001, th * 1.03]; }; long.strip(c, done * st, to * st, st, at, 2.1); done = to; };
-    lay(Math.min(P.length - 1, 26)); c.save(); c.translate(...off); long.rear(c); c.restore();
-    await tween(calm ? .01 : .95, q => { if (me !== run) return; const to = Math.round(q * (P.length - 1)); if (to > done) lay(to); place(to, clock.t); const y = P[to][1]; list.forEach((it, i) => { if (y >= top + gap * i - 2 && q > .02 + i / n * .9) it.m.classList.add('in'); }); }, ease.io);
-    if (me !== run) return; list.forEach(it => it.m.classList.add('in')); sound('yip'); tailOff?.(); tailOff = tick((dt, t) => { if (me !== run) return tailOff(); place(P.length, t); });
+  /* ---------- links ---------- */
+  const go = (id, fast) => { goTo('#' + id, 0, fast); history.replaceState(null, '', '#' + id); };
+  addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a) return; const id = a.getAttribute('href').slice(1); if (!document.getElementById(id)) return; e.preventDefault(); if (menuOpen) leave(id); else { sound('tick'); go(id); } });
+  const say = on => { $('#sound').setAttribute('aria-pressed', on); $('#menu-s').setAttribute('aria-pressed', on); $('#menu-s').textContent = on ? 'Sound is on' : 'Sound is off'; }; for (const b of ['#sound', '#menu-s']) $(b).addEventListener('click', () => setSound(!loud)); bus.on('sound', say);
+
+  /* ---------- the menu: Ash holds the other end of the leash ---------- */
+  const menu = $('#menu'), ul = $('#menu-l'), dog = $('#menu-dog'), lead = $('#c-lead'), g = lead.getContext('2d'); list.forEach((it, i) => { it.m = el('li', '', `<a href="#${it.id}" style="--i:${i}">${i ? it.name : 'Start'}</a>`); ul.append(it.m); it.m.addEventListener('pointerenter', () => { if (!touch) hold(it); }); it.m.firstChild.addEventListener('focus', () => hold(it)); });
+  const P = Array.from({ length: 30 }, () => ({ x: 0, y: 0, px: 0, py: 0 })), hx = new Spring(0, 120, 16), hy = new Spring(0, 120, 16); let W = 1, H = 1, slack = 1.3, taut = 0, off, spot = [0, 0], grow = 0;
+  const hold = it => { const a = it.m.firstChild, r = a.getBoundingClientRect(), c = document.createRange(); c.selectNodeContents(a); const q = c.getBoundingClientRect(); hx.to = Math.min(q.right + 20, W - 40); hy.to = r.top + r.height / 2; };
+  function open() {
+    if (menuOpen) return; menuOpen = true; menu.hidden = false; lock(true); W = innerWidth; H = innerHeight; const q = Math.min(2, devicePixelRatio || 1); lead.width = W * q; lead.height = H * q; lead.style.width = W + 'px'; lead.style.height = H + 'px'; g.setTransform(q, 0, 0, q, 0, 0); $('#burger').setAttribute('aria-expanded', 'true'); void menu.offsetWidth; menu.classList.remove('gone'); menu.classList.add('open'); sound('whoosh'); $('#shut').focus({ preventScroll: true });
+    const place = () => { const r = dog.getBoundingClientRect(); spot = [r.left + r.width * .33, r.top + r.height * .335]; }; place(); list.forEach((it, i) => it.m.firstChild.toggleAttribute('aria-current', i === now)); hold(list[now]); hx.set(hx.to); hy.set(hy.to); slack = 1.24; taut = 0; grow = 0; P.forEach((p, i) => { p.x = p.px = lerp(spot[0], hx.x, i / 29); p.y = p.py = lerp(spot[1], hy.x, i / 29); });
+    off?.(); off = tick(dt => {
+      place(); hx.step(dt); hy.step(dt); grow = Math.min(1, grow + dt / .7); const d = Math.hypot(hx.x - spot[0], hy.x - spot[1]), seg = Math.max(d * lerp(slack, 1.001, taut), 60) / 29; const s = Math.min(dt, .02);
+      for (const p of P) { const vx = (p.x - p.px) * .985, vy = (p.y - p.py) * .985; p.px = p.x; p.py = p.y; p.x += vx; p.y += vy + 1500 * s * s; }
+      for (let r = 0; r < 34; r++) { P[0].x = spot[0]; P[0].y = spot[1]; P[29].x = hx.x; P[29].y = hy.x; for (let i = 0; i < 29; i++) { const a = P[i], b = P[i + 1], X = b.x - a.x, Y = b.y - a.y, l = Math.hypot(X, Y) || 1, m = (l - seg) / l / 2; a.x += X * m; a.y += Y * m; b.x -= X * m; b.y -= Y * m; } }
+      g.clearRect(0, 0, W, H); const n = Math.max(2, Math.round(30 * grow)); g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(P[0].x, P[0].y); for (let i = 1; i < n - 1; i++) g.quadraticCurveTo(P[i].x, P[i].y, (P[i].x + P[i + 1].x) / 2, (P[i].y + P[i + 1].y) / 2); g.lineWidth = 2.6; g.strokeStyle = '#f2a541'; g.stroke(); if (grow === 1) { g.beginPath(); g.arc(hx.x, hy.x, 6.5, 0, 7); g.lineWidth = 2; g.stroke(); }
+    });
   }
-  function shut() { if (!menuOpen) return; menuOpen = false; run++; lock(false); menu.classList.remove('open'); $('#burger').setAttribute('aria-expanded', 'false'); setTimeout(() => { if (!menuOpen) menu.hidden = true; }, 320); last = ''; }
+  function shut() { if (!menuOpen) return; menuOpen = false; last = ''; lock(false); menu.classList.remove('open'); $('#burger').setAttribute('aria-expanded', 'false'); setTimeout(() => { if (!menuOpen) { menu.hidden = true; off?.(); } }, 640); }
+  const leave = id => { const it = list.find(i => i.id === id); if (it) { list.forEach(o => o.m.firstChild.toggleAttribute('aria-current', o === it)); hold(it); } taut = 1; sound('string', .8); menu.classList.add('gone'); go(id, true); setTimeout(shut, calm ? 0 : 330); };
   $('#burger').addEventListener('click', open); $('#shut').addEventListener('click', () => { shut(); $('#burger').focus({ preventScroll: true }); }); addEventListener('keydown', e => { if (e.key === 'Escape') shut(); });
-  bar.addEventListener('click', e => { if (small && !e.target.closest('button,a')) open(); });
-  return { bar, mouth };
+  return { bar, open, shut };
 }

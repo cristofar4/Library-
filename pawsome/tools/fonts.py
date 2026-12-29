@@ -1,37 +1,15 @@
-"""Cuts Google Sans Flex (SIL OFL 1.1) down to the two files this site needs, and writes the
-outlines of the giant word at eight widths so its letters can stretch in WebGL.
-usage: python3 tools/fonts.py path/to/google-sans-flex-latin-full-normal.woff2"""
-import sys, json, copy, io
+"""Cuts Mona Sans (SIL OFL 1.1, Copyright 2022 The Mona Sans Project Authors) down to the one file this site needs.
+The cut version carries another name inside, as the licence asks.
+usage: python3 tools/fonts.py path/to/mona-sans-latin-standard-normal.woff2"""
+import sys, io
 from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
 from fontTools import subset
-from fontTools.pens.recordingPen import DecomposingRecordingPen
-src, out = sys.argv[1], 'public/fonts/'
-U = [*range(0x20, 0x7F), 0xA0, 0xA3, 0xA9, 0xB0, 0xB7, 0xD7, 0xE9, 0xFC, 0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2026, 0x2019, 0x2190, 0x2192, 0xBD]
-def cut(limits, name):
-    b = io.BytesIO(); g = instancer.instantiateVariableFont(TTFont(src), limits); g.flavor = None; g.save(b); b.seek(0); f = TTFont(b)
-    o = subset.Options(); o.flavor = 'woff2'; o.layout_features = ['kern', 'mark', 'mkmk', 'ccmp', 'tnum', 'liga']; o.notdef_outline = True
-    s = subset.Subsetter(o); s.populate(unicodes=U); s.subset(f); f.flavor = 'woff2'; f.save(out + name); return f
-cut({'opsz': 144, 'slnt': 0, 'ROND': 100, 'wght': (500, 700, 1000)}, 'head.woff2')
-cut({'opsz': 20, 'slnt': 0, 'ROND': 0, 'wdth': 100, 'wght': (400, 400, 700)}, 'text.woff2')
-word, widths, data = 'PAWSOME', [25, 40, 60, 80, 100, 116, 133, 151], {}
-base = instancer.instantiateVariableFont(TTFont(src), {'opsz': 144, 'slnt': 0, 'ROND': 100, 'wght': 1000})
-for w in widths:
-    f = instancer.instantiateVariableFont(copy.deepcopy(base), {'wdth': w}); gs, cm = f.getGlyphSet(), f.getBestCmap()
-    for c in word:
-        p = DecomposingRecordingPen(gs); gs[cm[ord(c)]].draw(p); pts, cmds = [], ''
-        for op, a in p.value:
-            if op == 'moveTo': cmds += 'M'; pts += [*a[0]]
-            elif op == 'lineTo': cmds += 'L'; pts += [*a[0]]
-            elif op == 'qCurveTo':
-                # expand implied on-curve points so every width has the same shape of data
-                off, end = list(a[:-1]), a[-1]
-                for i, q in enumerate(off):
-                    e = end if i == len(off) - 1 else ((q[0] + off[i + 1][0]) / 2, (q[1] + off[i + 1][1]) / 2)
-                    cmds += 'Q'; pts += [*q, *e]
-            elif op == 'curveTo': cmds += 'C'; pts += [v for q in a for v in q]
-            elif op == 'closePath': cmds += 'Z'
-        d = data.setdefault(c, {'d': cmds, 'a': [], 'p': []}); assert d['d'] == cmds, (c, w)
-        d['a'].append(gs[cm[ord(c)]].width); d['p'].append([round(v) for v in pts])
-f = TTFont(src); json.dump({'upm': f['head'].unitsPerEm, 'cap': f['OS/2'].sCapHeight, 'w': widths, 'g': data}, open('src/data/word.json', 'w'), separators=(',', ':'))
-print('cap', f['OS/2'].sCapHeight, 'upm', f['head'].unitsPerEm, {c: d['a'] for c, d in data.items()})
+src, out = sys.argv[1], 'public/fonts/sans.woff2'
+U = [*range(0x20, 0x7F), 0xA0, 0xA3, 0xA9, 0xB0, 0xB1, 0xB7, 0xD7, *range(0xC0, 0x100), 0x20A6, 0x20AC, 0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2026, 0x2190, 0x2192, 0x2191, 0x2193, 0x2197, 0x2212, 0xBC, 0xBD, 0xBE]
+b = io.BytesIO(); g = instancer.instantiateVariableFont(TTFont(src), {'wdth': (75, 100, 100), 'wght': (400, 400, 900)}); g.flavor = None; g.save(b); b.seek(0); f = TTFont(b)
+o = subset.Options(); o.flavor = 'woff2'; o.layout_features = ['kern', 'mark', 'mkmk', 'ccmp', 'tnum', 'liga', 'case', 'frac', 'calt']; o.notdef_outline = True; o.name_IDs = ['*']
+s = subset.Subsetter(o); s.populate(unicodes=U); s.subset(f)
+for r in list(f['name'].names):
+    if r.nameID in (1, 3, 4, 6, 16, 25): f['name'].setName({6: 'PawsomeSans', 25: 'PawsomeSans'}.get(r.nameID, 'Pawsome Sans'), r.nameID, r.platformID, r.platEncID, r.langID)
+f.flavor = 'woff2'; f.save(out); print(out, {a.axisTag: (a.minValue, a.defaultValue, a.maxValue) for a in f['fvar'].axes}, 'cap', f['OS/2'].sCapHeight, 'x', f['OS/2'].sxHeight, 'upm', f['head'].unitsPerEm, 'asc', f['hhea'].ascent, f['hhea'].descent)

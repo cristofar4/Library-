@@ -3,7 +3,6 @@
 import { $, Spring, Stage, calm, clamp, clock, damp, ease, el, pointer, rand, smooth, touch, view } from '../lib/core.js';
 import { FULL, full, image, place, program, texture } from '../lib/gl.js';
 import { Dog } from '../lib/dog.js';
-import { fit } from '../lib/fit.js';
 import { band, bark, bend, groove, rub, volume } from '../lib/band.js';
 import { audio, bus, buzz, loud, setSound, sound } from '../lib/play.js';
 import { tunes } from '../data/tunes.js';
@@ -14,7 +13,7 @@ const CHOIR = [
   { n: 'sSamoyed', h: .64, at: 0, say: 'BOOF', foot: .52 }, { n: 'sGolden', h: .62, at: 4, say: 'WOOF', foot: .52 }, { n: 'sToller', h: .60, at: 2, say: 'MMPH', foot: .50, dull: 900 }, { n: 'sLab', h: .54, at: 6, say: 'ROOF', foot: .50 },
   { n: 'sCorgi', h: .47, at: 5, say: 'BORK', foot: .50 }, { n: 'sJack', h: .39, at: 1, say: 'ARF', foot: .50 }, { n: 'sShih', h: .43, at: 7, say: 'YAP', foot: .47 }, { n: 'sMaltese', h: .37, at: 3, say: 'YIP', foot: .42 },
 ];
-const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), css = c => `rgb(${c.map(v => Math.round(v * 255)).join(' ')})`;
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), css = c => `rgb(${c.map(v => Math.round(v * 255)).join(' ')})`, dim = h => hex(h).reduce((a, b) => a + b, 0) < 1;
 /** the written tunes, unpacked: which dog sings what, and when */
 const songs = tunes.map(t => {
   const read = s => { let b = 0; const r = s.split(' ').flatMap(x => { const [n, l] = x.replace('!', '').split('/'), at = b; b += +(l || 1); return n === '-' ? [] : [{ b: at, n: +n + (t.up || 0), l: +(l || 1), howl: x.endsWith('!') }]; }); return [r, b]; };
@@ -25,59 +24,60 @@ const songs = tunes.map(t => {
 const chordAt = (s, b) => { let k = s.chords.at(-1); for (const c of s.chords) if (c.b <= b + .01) k = c; return k; };
 
 const DISC = `in vec2 v; out vec4 o; const float TH=.040;
-uniform vec2 u_box; uniform vec4 u_cam; uniform vec2 u_sc; uniform float u_ox; uniform float u_turn; uniform vec3 u_lo; uniform vec3 u_bg; uniform vec3 u_vin; uniform vec3 u_deep; uniform sampler2D u_label; uniform vec4 u_dog[8]; uniform vec4 u_wave[8]; uniform float u_beat;
+uniform vec2 u_box; uniform vec4 u_cam; uniform vec2 u_sc; uniform float u_ox; uniform float u_turn; uniform vec3 u_lo; uniform sampler2D u_label; uniform vec4 u_dog[8]; uniform vec4 u_wave[8]; uniform float u_beat;
 float h(float n){ return fract(sin(n*91.345)*47453.5453); } float vn(float x){ float i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(h(i),h(i+1.),f); }
 vec3 ray(vec2 p){ vec2 q=(p-u_cam.xy)/u_cam.z; return vec3(q.x,-q.y*u_sc.y-u_sc.x,q.y*u_sc.x-u_sc.y); }
 vec2 hit(vec3 d,float y){ float t=(y-u_cam.w*u_sc.x)/d.y; return vec2(d.x*t-u_ox,u_cam.w*u_sc.y+d.z*t); }
 void main(){
-  vec2 p=vec2(v.x,1.-v.y)*u_box; vec3 d=ray(p); vec2 F=hit(d,-.17)-vec2(.05,.09); float fd=length(F); vec4 c=vec4(0.);
-  // light falls through the coloured disc onto the floor
-  float sh=1.-smoothstep(.60,1.34,fd); c=vec4(mix(u_lo*.40,u_vin*.72,.36),1.)*sh*.62; float rg=1.02+u_beat*.9; c+=vec4(1.)*exp(-pow((fd-rg)/.07,2.))*pow(1.-u_beat,2.)*.14;
-  vec2 P=hit(d,0.); float r=length(P),aa=fwidth(r)*1.1; float lo=min(min(length(hit(d,-TH*.34)),length(hit(d,-TH*.67))),length(hit(d,-TH))),side=1.-smoothstep(1.-aa,1.+aa,lo),top=1.-smoothstep(1.-aa,1.+aa,r);
+  vec2 p=vec2(v.x,1.-v.y)*u_box; vec3 d=ray(p); vec2 F=hit(d,-.17)-vec2(.05,.09); vec4 c=vec4(0.,0.,0.,.86*(1.-smoothstep(.62,1.32,length(F)))); // its shadow on the floor
+  vec2 P=hit(d,0.); float r=length(P),aa=fwidth(r)*1.1,ca=cos(u_turn),sa=sin(u_turn); vec4 tag=texture(u_label,.5+.5/.345*vec2(P.x*ca+P.y*sa,P.y*ca-P.x*sa));
+  float lo=min(min(length(hit(d,-TH*.34)),length(hit(d,-TH*.67))),length(hit(d,-TH))),side=1.-smoothstep(1.-aa,1.+aa,lo),top=1.-smoothstep(1.-aa,1.+aa,r);
   if(side>.001||top>.001){
-    vec3 rim=mix(u_vin,vec3(1.),.34)*(.86+.30*F.y); vec2 ra=P/max(r,1e-4); vec3 V=normalize(-d),T=vec3(-ra.y,0.,ra.x);
+    vec2 ra=P/max(r,1e-4); vec3 V=normalize(-d),T=vec3(-ra.y,0.,ra.x),key=vec3(1.,.90,.77),sky=vec3(.66,.78,1.),amb=vec3(1.,.62,.20);
     float g=vn(r*150.)*.6+vn(r*61.)*.4,gap=0.; for(int i=0;i<5;i++){ float R=.455+.118*float(i)+.02*h(float(i)+3.); gap=max(gap,1.-smoothstep(.0045,.0095+aa,abs(r-R))); } float play=smoothstep(.412,.420,r)*(1.-smoothstep(.962,.970,r)); gap=max(gap,1.-play);
-    float wv=0.; for(int i=0;i<8;i++){ if(u_wave[i].w<=0.) continue; float e=length(P-u_wave[i].xy)-u_wave[i].z*1.5; wv+=u_wave[i].w*e*24.*exp(-e*e/.0034); }
-    vec3 L1=normalize(vec3(-.62,1.05,-.80)),L2=normalize(vec3(.95,.80,.55)); float a1=dot(normalize(V+L1),T)+wv*.05,a2=dot(normalize(V+L2),T)+wv*.05; vec3 off=vec3(-.030,0.,.030);
-    vec3 s1=exp(-pow(vec3(a1)+off,vec3(2.))*46.)*.62+exp(-pow(vec3(a1)+off*1.6,vec3(2.))*520.)*.55,s2=exp(-pow(vec3(a2)-off,vec3(2.))*90.)*.40;
-    float q=mix(.80,.40,smoothstep(1.02,.34,r))*.9+.34*g*play-.18*P.y+gap*.30; vec3 b=mix(u_vin,u_deep,clamp(q,0.,1.))*(1.-.10*g*play); b+=(s1+s2)*(.42+.72*g)*mix(1.,.50,gap)*smoothstep(.34,.52,r); b+=vec3(1.)*wv*.30*play; b+=u_vin*.45*smoothstep(.955,1.,r); b+=u_bg*.16*pow(1.-V.y,2.);
-    if(r<.352){ float a=atan(P.y,P.x)-u_turn; vec4 t=texture(u_label,.5+.5*r/.345*vec2(cos(a),sin(a))); vec3 lb=t.rgb*(.90+.20*exp(-a1*a1*9.)); b=mix(b,lb,1.-smoothstep(.345-aa,.345+aa,r)); b*=1.-.30*exp(-pow((r-.350)/.012,2.)); float hole=length(hit(d,.0)); b=mix(b,vec3(.10),1.-smoothstep(.024-aa,.024+aa,hole)); b+=vec3(.9)*(1.-smoothstep(.006,.013,length(P-vec2(-.006,-.008)))); }
-    float dk=0.; for(int i=0;i<8;i++){ vec4 q=u_dog[i]; if(q.w<=0.) continue; vec2 e=(P-q.xy-vec2(.035,.020))/vec2(q.z,q.z*.46); dk+=q.w*exp(-dot(e,e)*1.25); } b*=1.-.58*min(dk,1.); 
-    vec4 k=vec4(rim*side,side); k=mix(k,vec4(b,1.),top); c=k+c*(1.-k.a);
+    float wv=0.,wl=0.; for(int i=0;i<8;i++){ if(u_wave[i].w<=0.) continue; float e=length(P-u_wave[i].xy)-u_wave[i].z*1.5,q=u_wave[i].w*exp(-e*e/.0034); wv+=q*e*24.; wl+=q; }
+    // black vinyl: the grooves catch two lamps in long wedges, and every note runs through them as warm light
+    vec3 L1=normalize(vec3(-.62,1.05,-.80)),L2=normalize(vec3(.95,.80,.55)); float a1=dot(normalize(V+L1),T)+wv*.05,a2=dot(normalize(V+L2),T)+wv*.05,gr=(.26+1.05*g)*mix(1.,.30,gap)*smoothstep(.34,.56,r);
+    vec3 b=vec3(.019,.020,.024)+.012*g*play; b+=key*(exp(-a1*a1*24.)*.20+exp(-a1*a1*360.)*.40)*gr; b+=sky*(exp(-a2*a2*60.)*.17+exp(-a2*a2*700.)*.16)*gr; b+=amb*wl*(.16+.62*g)*play*.75; b+=key*.05*pow(1.-V.y,2.); b+=key*.34*smoothstep(.978,.994,r)*(.35+.65*exp(-a1*a1*9.));
+    vec3 lb=tag.rgb*(.80+.26*exp(-a1*a1*7.)); b=mix(b,lb,1.-smoothstep(.345-aa,.345+aa,r)); b*=1.-.34*exp(-pow((r-.350)/.010,2.)); b=mix(b,vec3(.02),1.-smoothstep(.020-aa,.020+aa,r)); b+=vec3(.75)*(1.-smoothstep(.006,.013,length(P-vec2(-.005,-.007))));
+    float dk=0.; for(int i=0;i<8;i++){ vec4 q=u_dog[i]; if(q.w<=0.) continue; vec2 e=(P-q.xy-vec2(.035,.020))/vec2(q.z,q.z*.46); dk+=q.w*exp(-dot(e,e)*1.25); } b*=1.-.80*min(dk,1.);
+    vec3 rim=vec3(.05,.052,.058)+key*.20*exp(-pow((ra.x+.35)*1.6,2.))*max(0.,F.y)+key*.05; vec4 k=vec4(rim*side,side); k=mix(k,vec4(b,1.),top); c=k+c*(1.-k.a);
   }
   o=c;
 }`;
 
 /** the paper in the middle: a face around the hole, so the hole is the nose */
 async function label(c, s) {
-  const x = c.getContext('2d'), R = 320, ink = hex(s.tag).reduce((a, b) => a + b, 0) > 1.35 ? '#0b1b3a' : '#ffffff', face = await image(`./img/sing/label-${s.face}.webp`).catch(() => 0);
-  const arc = (t, r, low, size) => { x.font = `1000 ${size}px Head, sans-serif`; const air = size * .06, k = [...t].map(l => x.measureText(l).width + air), d = low ? -1 : 1; let a = -d * k.reduce((a, b) => a + b, 0) / r / 2; [...t].forEach((l, i) => { a += d * k[i] / r / 2; x.save(); x.translate(R, R); x.rotate(a); x.fillText(l, 0, low ? r + size * .70 : -r); x.restore(); a += d * k[i] / r / 2; }); };
-  const name = s.name.join(' ').replace('N G', 'N-G'), big = Math.min(70, 860 / (name.length * .74)); x.clearRect(0, 0, 640, 640); x.fillStyle = s.tag; x.beginPath(); x.arc(R, R, R, 0, 7); x.fill(); x.fillStyle = x.strokeStyle = ink; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; arc(name, 236 - (big - 50) * .3, false, big); arc('PAWSOME RECORDS', 236, true, 44);
-  x.save(); x.beginPath(); x.arc(R, R, 212, 0, 7); x.fillStyle = s.bg; x.fill(); x.clip(); if (face) x.drawImage(face, R - 216, R - 216, 432, 432); x.restore(); x.lineWidth = 7; x.beginPath(); x.arc(R, R, 212, 0, 7); x.stroke(); return c;
+  const x = c.getContext('2d'), R = 320, face = await image(`./img/sing/label-${s.face}.webp`).catch(() => 0), ink = dim(s.tag) ? '#f3f1ec' : '#0a0b0d';
+  const arc = (t, r, low, size) => { x.font = `800 condensed ${size}px Sans, sans-serif`; const air = size * .035, k = [...t].map(l => x.measureText(l).width + air), d = low ? -1 : 1; let a = -d * k.reduce((a, b) => a + b, 0) / r / 2; [...t].forEach((l, i) => { a += d * k[i] / r / 2; x.save(); x.translate(R, R); x.rotate(a); x.fillText(l, 0, low ? r + size * .70 : -r); x.restore(); a += d * k[i] / r / 2; }); };
+  const name = s.name.join(' '), big = Math.min(66, 900 / (name.length * .52)); x.clearRect(0, 0, 640, 640); x.fillStyle = s.tag; x.beginPath(); x.arc(R, R, R, 0, 7); x.fill(); x.fillStyle = ink; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; arc(name, 244 - (big - 50) * .3, false, big); arc('PAWSOME RECORDS', 246, true, 34);
+  x.save(); x.beginPath(); x.arc(R, R, 212, 0, 7); x.fillStyle = s.disc; x.fill(); x.clip(); if (face) x.drawImage(face, R - 216, R - 216, 432, 432); x.restore(); return c;
 }
 
 export function record() {
-  const sec = $('#record'); if (!sec) return; const says = $('#re-says'), wordBox = $('#re-word'), darkBox = $('#re-dark'), by = $('#re-by'), note = $('#re-note'), hint = $('#re-hint'), playB = $('#re-play'), speedB = $('#re-speed'), crate = $('#re-crate'), moon = $('#re-moon'), L = {};
+  const sec = $('#record'); if (!sec) return; const says = $('#re-says'), wordBox = $('#re-word'), by = $('#re-by'), note = $('#re-note'), hint = $('#re-hint'), playB = $('#re-play'), speedB = $('#re-speed'), crate = $('#re-crate'), L = {};
   let song = songs[0], si = 0, on = !calm, speed = 1, turn = 0, zero = 0, w = 0, was = 0, sched = 0, push = 1, letters = [], swap = null, grab = null, kick = 1, empty = 0, live = false, tapped = false, lit = false, vol = -1, key = 0; const queue = [];
-  const now = { bg: hex(song.bg), lo: hex(song.lo), ink: hex(song.ink), vinyl: hex(song.vinyl), deep: hex(song.deep) }, want = {}; const lum = c => c[0] * .3 + c[1] * .59 + c[2] * .11, paint = s => { sec.style.setProperty('--line', lum(hex(s.ink)) < lum(hex(s.lo)) ? s.ink : s.lo);  for (const k in now) want[k] = hex(s[k]); }; paint(song); let still = 0;
+  const now = { lo: hex(song.lo) }, want = {}, paint = s => { want.lo = hex(s.lo); }; paint(song); let still = 0;
   const dogs = CHOIR.map((c, i) => { const b = el('b', '', c.say); says.append(b); return { ...c, i, d: new Dog(c.n), seat: c.at / N * TAU, st: 'on', y: 0, vy: 0, grip: 1, sq: new Spring(0, 420, 15), b: 0, tip: new Spring(0, 160, 9), age: 9, amp: 0, el: b, wt: 9, x: 0, z: 0, X: 0, Y: 0, K: 1, rot: 0, look: [0, 0] }; });
 
   /* ---------- where everything stands ---------- */
   function layout(W, H) {
-    const small = W <= 820 || W < H, a = small ? Math.min(W * .545, H * .282) : Math.min(H * .455, W * .285), cy = small ? H * .582 : H * .585, cx = small ? W / 2 : W * .700; Object.assign(L, { W, H, small, a, cx, cy, F: a * D }); const top = cy - a * .90, x0 = small ? 12 : parseFloat(getComputedStyle($('#re-top')).left);
-    L.wx = x0; L.ww = small ? W - 24 : W * .37; const gap = small ? 9 : 14, y0 = small ? 121 : 190; L.rh = small ? clamp((top - y0 + 12) / 2 - gap / 2, 30, 150) : clamp((H - 190 - 250) / 2 - gap, 60, 210); L.wy = [y0, y0 + L.rh + gap]; title(); note.style.top = L.wy[1] + L.rh + 22 + 'px'; note.hidden = H < 620;
-    hint.style.left = cx + 'px'; hint.style.top = Math.min(proj(0, 0, .93)[1], small ? H - 190 : H) + 'px'; hint.style.transform = 'translate(-50%,-50%)'; moon.style.width = moon.style.height = a * 1.36 + 'px'; moon.style.margin = `${-a * .68}px`; moon.style.left = cx + 'px'; moon.style.top = cy - a * .74 + 'px'; darkBox.style.setProperty('--m', `${a * .68}px at ${cx}px ${cy - a * .74}px`); darkBox.style.setProperty('--m0', `0px at ${cx}px ${cy - a * .74}px`); says.style.setProperty('--f', 1);
+    const small = W <= 820 || W < H, a = small ? Math.min(W * .545, H * .282) : Math.min(H * .455, W * .285), cy = small ? H * .582 : H * .585, cx = small ? W / 2 : W * .700; Object.assign(L, { W, H, small, a, cx, cy, F: a * D }); const top = cy - a * .90, x0 = parseFloat(getComputedStyle($('#re-crate')).left);
+    L.wx = x0; L.ww = small ? W - x0 * 2 : W * .40; L.rh = small ? clamp((top - 150 + 46) / 2, 40, 128) : clamp(H * .155, 70, 170); L.wy = small ? 146 : H - 232 - L.rh * 2.3; title(); note.hidden = H < 660;
+    hint.style.left = cx + 'px'; hint.style.top = Math.min(proj(0, 0, .93)[1], small ? H - 200 : H) + 'px'; hint.style.transform = 'translate(-50%,-50%)';
   }
+  /** the name of the song, as big as the space allows: letters rise out of their own baseline */
   function title(drop) {
-    wordBox.innerHTML = darkBox.innerHTML = ''; key = 0; letters = (empty ? ['EVERYONE', 'FELL OFF.'] : song.name).flatMap((t, r) => { const d = el('div'); d.style.cssText = `left:${L.wx}px;top:${L.wy[r]}px;width:${L.ww}px;height:${L.rh}px`; wordBox.append(d); return fit(d, t, { w: L.ww, rh: L.rh, air: L.rh * .05 }).map((l, i) => ({ ...l, y: new Spring(drop ? -L.rh * 2.4 - i * 26 : 0, 210, drop ? 15 : 11) })); }); letters.forEach(l => (l.y.to = 0)); if (song.moon && !empty) { darkBox.innerHTML = wordBox.innerHTML; darkBox.querySelectorAll('i').forEach((e, i) => (letters[i].two = e)); }
+    wordBox.innerHTML = ''; key = 0; const rows = (empty ? ['EVERYONE', 'FELL OFF.'] : song.name).map(t => { const d = el('div', '', [...t].map(c => `<i>${c === ' ' ? '&nbsp;' : c}</i>`).join('')); wordBox.append(d); return d; }); wordBox.style.fontSize = '100px'; const wide = Math.max(...rows.map(d => d.offsetWidth)); L.fs = Math.min(L.ww / wide * 100, L.rh / .72); wordBox.style.fontSize = L.fs + 'px'; wordBox.style.top = L.wy + (L.small ? 0 : Math.max(0, L.rh * 2.3 - L.fs * 1.68)) + 'px'; wordBox.style.left = L.wx - L.fs * .02 + 'px';
+    letters = rows.flatMap((d, r) => [...d.children].map((e, i) => { const y = new Spring(0, drop ? 120 : 210, drop ? 19 : 11); if (drop) { y.set(L.fs * (1 + i * .16 + r * .22)); y.to = 0; e.style.translate = `0 ${y.x}px`; } return { e, y, up: !!drop }; }));
   }
-  document.fonts?.load('1000 100px Head').then(() => L.W && title());
+  document.fonts?.load('800 100px Sans').then(() => L.W && title());
   const proj = (x, y, z) => { const q = D - S * y - C * z; return [L.cx + L.F * x / q, L.cy - L.F * (C * y - S * z) / q, L.F / q]; };
   const under = (px, py) => { const qx = (px - L.cx) / L.F, qy = (py - L.cy) / L.F, t = (-D * S) / (-qy * C - S); return [qx * t, D * C + (qy * S - C) * t]; };
 
   /* ---------- singing ---------- */
   function sing(q, n, o = {}) { // one dog, one note, right now on the screen
-    if (q.st !== 'on') return; q.vy = Math.max(q.vy, o.soft ? .85 : 1.45); q.b = 1; q.len = n.howl ? .55 : .16; q.age = 0; q.amp = o.soft ? .5 : 1; q.wt = 0; q.el.textContent = n.say || (n.howl ? 'AROOO' : q.say); if (o.soft) return; const l = letters[key++ % (letters.length || 1)]; if (l) l.y.v += L.rh * 4.6;
+    if (q.st !== 'on') return; q.vy = Math.max(q.vy, o.soft ? .85 : 1.45); q.b = 1; q.len = n.howl ? .55 : .16; q.age = 0; q.amp = o.soft ? .5 : 1; q.wt = 0; q.el.textContent = n.say || (n.howl ? 'AROOO' : q.say); if (o.soft) return; const l = letters[key++ % (letters.length || 1)]; if (l) l.y.v -= L.fs * 1.9;
   }
   /** everything written between two places on the record */
   function read(from, to, bps, quick) {
@@ -98,7 +98,7 @@ export function record() {
   playB.addEventListener('click', () => { buzz(10); dogs.forEach(q => (q.sq.v += 5)); play(); });
   const setSpeed = (i, quiet) => { speed = i; speedB.style.setProperty('--n', i); [...speedB.querySelectorAll('button')].forEach((b, j) => b.setAttribute('aria-checked', j === i)); if (!quiet) { sound('click'); buzz(8); on = true; press(); } };
   [...speedB.querySelectorAll('button')].forEach((b, i) => b.addEventListener('click', () => setSpeed(i)));
-  songs.forEach((s, i) => { const b = el('button', 're-sleeve', `<span><img src="./img/face/${s.face}.webp" alt="" width="160" height="160" loading="lazy" draggable="false"></span>`); b.type = 'button'; b.setAttribute('aria-label', s.name.join(' ')); b.setAttribute('aria-pressed', i === 0); b.style.setProperty('--s', s.bg); b.style.setProperty('--v', s.vinyl); b.style.setProperty('--t', s.tag); b.addEventListener('click', () => { hear(); pickSong(i); }); crate.append(b); });
+  songs.forEach((s, i) => { const b = el('button', 're-sleeve', `<span><img src="./img/face/${s.face}.webp" alt="" width="160" height="160" loading="lazy" draggable="false"></span>`); b.type = 'button'; b.setAttribute('aria-label', s.name.join(' ')); b.setAttribute('aria-pressed', i === 0); b.style.setProperty('--s', s.tag === '#0a0b0d' ? '#2a2c31' : s.tag); b.style.setProperty('--t', s.tag === '#0a0b0d' ? s.disc : s.tag); b.addEventListener('click', () => { hear(); pickSong(i); }); crate.append(b); });
   bus.on('sound', () => press());
 
   /* ---------- hands ---------- */
@@ -112,7 +112,7 @@ export function record() {
   /* ---------- the stage ---------- */
   const st = new Stage($('#re-gl'), {
     dpr: touch ? 1.7 : 1.6, px: 2.4e6,
-    load: async () => { await Promise.all([...dogs.map(q => q.d.load()), document.fonts?.load('1000 60px Head').catch(() => 0)]); return {}; },
+    load: async () => { await Promise.all([...dogs.map(q => q.d.load()), document.fonts?.load('800 60px Sans').catch(() => 0)]); return {}; },
     async init(gl) { dogs.forEach(q => q.d.init(gl)); this.tri = full(gl); this.disc = program(gl, FULL, DISC); this.lc = el('canvas'); this.lc.width = this.lc.height = 640; this.lab = texture(gl, await label(this.lc, song)); }, size: (W, H) => layout(W, H),
     draw(gl, dt, t) {
       if (!L.W) return; const R = sec.getBoundingClientRect(), seen = clamp((Math.min(R.bottom, view.h) - Math.max(R.top, 0)) / Math.min(R.height, view.h)); live = seen > .30; const V = smooth(.25, .6, seen) * .95; if (Math.abs(V - vol) > .02) volume(vol = V); if (live && !lit) { lit = true; swap ??= { t: .5, i: si, half: true, first: 1 }; }
@@ -121,8 +121,8 @@ export function record() {
       if (tapped) bend(clamp(Math.abs(w) / W45, .05, 3)); const pos = beat(), bps = w / TAU * song.rev; if (!swap && live) { if (grab || bps < .25) { if (Math.abs(pos - last) > 1e-5) read(last, pos, 1, true); sched = pos; } else { if (sched < pos - .5 || sched > pos + 2) sched = pos; const to = pos + bps * AHEAD; if (to > sched) { read(sched, to, bps); sched = to; } } } else sched = pos;
       if (song.faster && on && !swap && Math.floor(pos / song.len) > Math.floor(last / song.len) && pos > 1) push = Math.min(3.2, push * song.faster); for (let i = queue.length; i--;) if (queue[i].at <= t) { const [x] = queue.splice(i, 1); if (x.kick) kick = 0; else sing(x.q, x.n, { soft: x.n.soft }); } kick = Math.min(1, kick + dt * 1.9);
       /* another record */
-      let ox = 0, lift = 0; if (swap) { swap.t = Math.min(1, swap.t + dt / (swap.first ? 1.0 : 1.25)); const k = swap.t; ox = k < .5 ? -ease.in(k * 2) * 3.6 : 3.6 * (1 - ease.out(k * 2 - 1)); lift = Math.sin(Math.PI * clamp((k - .04) / .90)) ** .8 * .62; if (k >= .5 && !swap.half) { swap.half = true; si = swap.i; song = songs[si]; paint(song); still = 0; empty = 0; by.textContent = song.by; note.textContent = song.note; title(true); moon.classList.toggle('up', !!song.moon); darkBox.classList.toggle('up', !!song.moon); const id = si; label(this.lc, song).then(c => { if (id === si && this.gl === gl) { gl.deleteTexture(this.lab); this.lab = texture(gl, c); } }); zero = turn; queue.length = 0; } if (k > .5 && swap.first && !swap.t0) { swap.t0 = 1; title(true); } if (k === 1) { swap = null; rewind(); dogs.forEach(q => { q.sq.v += 9; }); sound('stamp'); buzz(16); } }
-      if (still < 1.6) { still += dt; for (const k in now) now[k] = now[k].map((x, i) => damp(x, want[k][i], 6, dt)); sec.style.setProperty('--bg', css(now.bg)); sec.style.setProperty('--lo', css(now.lo)); sec.style.setProperty('--ink', css(now.ink)); }
+      let ox = 0, lift = 0; if (swap) { swap.t = Math.min(1, swap.t + dt / (swap.first ? 1.0 : 1.25)); const k = swap.t; ox = k < .5 ? -ease.in(k * 2) * 3.6 : 3.6 * (1 - ease.out(k * 2 - 1)); lift = Math.sin(Math.PI * clamp((k - .04) / .90)) ** .8 * .62; if (k >= .5 && !swap.half) { swap.half = true; si = swap.i; song = songs[si]; paint(song); still = 0; empty = 0; by.textContent = song.by; note.textContent = song.note; title(true); const id = si; label(this.lc, song).then(c => { if (id === si && this.gl === gl) { gl.deleteTexture(this.lab); this.lab = texture(gl, c); } }); zero = turn; queue.length = 0; } if (k > .5 && swap.first && !swap.t0) { swap.t0 = 1; title(true); } if (k === 1) { swap = null; rewind(); dogs.forEach(q => { q.sq.v += 9; }); sound('stamp'); buzz(16); } }
+      if (still < 1.6) { still += dt; for (const k in now) now[k] = now[k].map((x, i) => damp(x, want[k][i], 6, dt)); sec.style.setProperty('--lo', css(now.lo)); }
       /* the dogs */
       const over = Math.abs(w) / W45 - 1.5; let gone = 0; const aim = clock.t - pointer.at < 2.5 ? st.at() : null; dogs.forEach(q => {
         const th = q.seat + turn; q.b = Math.max(0, q.b - dt / (q.len || .16)); q.age += dt; q.wt += dt; q.sq.step(dt);
@@ -139,12 +139,12 @@ export function record() {
       if (gone === N) { if (!empty) { empty = dt; title(true); by.textContent = 'Too fast'; sound('stamp'); } empty += dt; if (empty > 1.9) { if (speed === 2) setSpeed(1, true); push = 1; w = Math.min(w, W45 * 1.2); } } else { if (empty && gone < 3) { empty = 0; title(true); by.textContent = song.by; } }
       /* draw */
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.c.width, this.c.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); const sh = [], wv = []; dogs.forEach(q => { const near = q.st === 'on' ? Math.exp(-(q.up || 0) * 5) : q.st === 'back' && Math.hypot(q.x, q.z) < 1 ? Math.exp(-q.up * 5) : 0; sh.push(q.x - ox, q.z, q.h * q.d.asp * .47 * (1 + (q.up || 0) * .8), near * (swap ? .5 : 1)); const a = q.amp * Math.exp(-q.age * 3.2); wv.push(q.x, q.z, q.age, a > .02 && q.age < 1.2 ? a : 0); });
-      const y0 = proj(0, -.17, -1.36)[1], y1 = proj(0, -.17, 1.5)[1], k = this.c.height / L.H; gl.enable(gl.SCISSOR_TEST); gl.scissor(0, Math.max(0, Math.floor((L.H - y1) * k)), this.c.width, Math.ceil((y1 - y0) * k)); this.disc.use({ u_box: [L.W, L.H], u_cam: [L.cx, L.cy, L.F, D], u_sc: [S, C], u_ox: ox, u_turn: turn - zero, u_lo: now.lo, u_bg: now.bg, u_vin: now.vinyl, u_deep: now.deep, u_label: this.lab, u_dog: new Float32Array(sh), u_wave: new Float32Array(wv), u_beat: kick }); this.tri.draw(); gl.disable(gl.SCISSOR_TEST);
+      const y0 = proj(0, -.17, -1.36)[1], y1 = proj(0, -.17, 1.5)[1], k = this.c.height / L.H; gl.enable(gl.SCISSOR_TEST); gl.scissor(0, Math.max(0, Math.floor((L.H - y1) * k)), this.c.width, Math.ceil((y1 - y0) * k)); this.disc.use({ u_box: [L.W, L.H], u_cam: [L.cx, L.cy, L.F, D], u_sc: [S, C], u_ox: ox, u_turn: turn - zero, u_lo: now.lo, u_label: this.lab, u_dog: new Float32Array(sh), u_wave: new Float32Array(wv), u_beat: kick }); this.tri.draw(); gl.disable(gl.SCISSOR_TEST);
       const order = [...dogs].filter(q => q.st !== 'gone').sort((a, b) => a.z - b.z), at = (q, flip) => { const h = q.h * q.K, sq = clamp(q.sq.x, -.35, .35), sx = h * (1 + sq * .5), sy = h * (1 - sq * .62) * (flip ? -1 : 1), ax = q.foot * q.d.asp, r = flip ? -q.rot : q.rot, c = Math.cos(r), s = Math.sin(r), [X, Y] = flip ? proj(q.x, -(q.up || 0), q.z) : [q.X, q.Y]; return place(L.W, L.H, X - (c * sx * ax - s * sy), Y - (s * sx * ax + c * sy), sx, sy, r); };
-      for (const q of order) if (q.st === 'on' && !swap && q.up < .3) q.d.draw(at(q, true), { a: .26 * (1 - q.up / .3), fade: [.50, 1.02, 1], wash: [...now.vinyl, .25] }); for (const q of order) { const k = smooth(-.8, .8, q.z); q.d.draw(at(q), { light: .86 + .16 * k, wash: [...now.lo, .10 * (1 - k)] }); }
+      for (const q of order) if (q.st === 'on' && !swap && q.up < .3) q.d.draw(at(q, true), { a: .20 * (1 - q.up / .3), fade: [.50, 1.02, 1], light: .7 }); for (const q of order) { const k = smooth(-.8, .8, q.z); q.d.draw(at(q), { light: .70 + .28 * k }); }
       /* words over their heads, and the dancing name */
-      for (const q of dogs) { const k = q.wt / (q.len > .3 ? .85 : .46); if (k > 1.1) continue; const f = clamp(q.K * .115, 15, 46), y = q.Y - q.h * q.K - f * .9 - ease.out(clamp(k)) * f * .9; q.el.style.opacity = k < 1 ? Math.min(1, (1 - k) * 3) : 0; q.el.style.transform = `translate(${q.X}px,${y}px) translate(-50%,0) scale(${f / 30 * (k < .22 ? .5 + ease.back(k / .22) * .5 : 1)}) rotate(${(q.i % 2 ? 1 : -1) * 5}deg)`; }
-      for (const l of letters) { const y = l.y.step(dt); if (Math.abs(y) + Math.abs(l.y.v) > .05 || l.up) { l.up = Math.abs(y) > .05; l.e.style.translate = `0 ${y}px`; if (l.two) l.two.style.translate = l.e.style.translate; } }
+      for (const q of dogs) { const k = q.wt / (q.len > .3 ? .85 : .46); if (k > 1.1) continue; const f = clamp(q.K * .10, 15, 38), y = q.Y - q.h * q.K - f * .9 - ease.out(clamp(k)) * f * .9; q.el.style.opacity = k < 1 ? Math.min(1, (1 - k) * 3) : 0; q.el.style.transform = `translate(${q.X}px,${y}px) translate(-50%,0) scale(${f / 26 * (k < .16 ? .8 + ease.out(k / .16) * .2 : 1)})`; }
+      for (const l of letters) { const y = l.y.step(dt); if (Math.abs(y) + Math.abs(l.y.v) > .05 || l.up) { l.up = Math.abs(y) > .05; l.e.style.translate = `0 ${y}px`; } }
     },
   });
   return { st, L, dogs, songs, get w() { return w; }, set w(v) { w = v; }, get turn() { return turn; }, get song() { return song; }, get busy() { return !!swap; }, play, pick: pickSong, speed: setSpeed, poke, get pos() { return beat(); } };

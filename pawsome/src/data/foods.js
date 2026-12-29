@@ -5,7 +5,7 @@ export const foods = [
   ['Carrot', 3, 'Raw or cooked. Cut it small for small dogs, and act surprised when it’s gone.', 'carrots'],
   ['Apple', 3, 'In slices. Leave out the core and the seeds. Apple seeds contain a bit of cyanide.', 'apples', 1],
   ['Pear', 3, 'In slices, no core, no seeds. If you mean avocado pear, that one’s a better not.', 'pears'],
-  ['Blueberries', 3, 'One at a time, thrown. It’s a sport.', 'blueberry, berries', 1],
+  ['Blueberries', 3, 'Fresh or frozen, a small handful. Easy to carry on a walk.', 'blueberry, berries', 1],
   ['Plain rice', 3, 'Boiled, nothing added. It’s what you give him when his stomach is upset.', 'rice, white rice, brown rice'],
   ['Egg', 3, 'Cooked and plain. Keep the toast, the butter and the pepper for yourself.', 'eggs, boiled egg', 1],
   ['Beef', 3, 'Cooked, plain and lean. No bones, no spice, no sharing.', 'meat, goat, steak, lamb'],
@@ -52,7 +52,7 @@ export const foods = [
   ['Cat food', 1, 'It’s too rich for every day. He’ll tell you otherwise.', ''],
   ['Socks', 1, 'Swallowed socks end in surgery. I only steal them.', 'sock, shoe, shoes, slippers'],
 
-  ['Chocolate', 0, 'The darker it is, the worse it gets. Dogs can’t break it down, and it goes for the heart.', 'cocoa, milo', 0, 1],
+  ['Chocolate', 0, 'The darker it is, the worse it gets. Dogs can’t break it down, and it goes for the heart.', 'cocoa, milo', 1, 1],
   ['Grapes', 0, 'Raisins too. They can shut down a dog’s kidneys, and nobody can say how many is safe.', 'grape, raisin, raisins, sultanas, currants', 1, 1],
   ['Onion', 0, 'Raw, cooked or powdered. It breaks up his red blood cells.', 'onions, spring onion, shallot, leek, chives', 0, 1],
   ['Garlic', 0, 'Same family as onion, and stronger.', '', 0, 1],
