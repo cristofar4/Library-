@@ -1,0 +1,16 @@
+<section class="sheet puz" id="puzzle" data-name="Solve the puzzle" data-nav="Puzzle">
+  <canvas id="c-puz" aria-hidden="true"></canvas>
+  <canvas id="c-puz3" aria-hidden="true"></canvas>
+  <div class="puz-head">
+    <h2>Solve the&nbsp;puzzle</h2>
+    <p id="puz-sub">Cut by a dog with a very small saw. Put <b>Biscuit</b> back together and he wakes&nbsp;up.</p>
+    <div class="puz-pics" id="puz-pics" role="radiogroup" aria-label="Which dog"></div>
+  </div>
+  <div class="puz-bar" id="puz-bar">
+    <div class="seg" id="puz-n" role="radiogroup" aria-label="How many pieces"></div>
+    <span class="puz-time"><b id="puz-t">0:00</b><i id="puz-left"></i></span>
+    <button class="puz-hint" id="puz-hint" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 10.500c0-3 3.200-5 7.500-5s7.500 2 7.500 5c0 2.600-2 3.600-4 3.800-1.700.200-2.300 1.400-3.500 1.400s-1.800-1.200-3.500-1.400c-2-.200-4-1.200-4-3.800Z"/><path d="M12 15.700V20M9 10.300v.2M15 10.300v.2"/></svg><span>Sniff a hint</span></button>
+  </div>
+  <div class="say" id="puz-say" role="status"><p></p><button class="btn ball small" type="button" hidden></button></div>
+  <p class="sr" id="puz-sr">A jigsaw puzzle you solve by dragging wooden pieces. Use the hint button to place pieces with the keyboard.</p>
+</section>

@@ -1,10 +1,14 @@
 import './styles/main.css';
 import './styles/nav.css';
+import './styles/map.css';
+import './styles/puzzle.css';
 import './styles/footer.css';
 import { root, start } from './lib/core.js';
 import { footer } from './scenes/footer.js';
 import { hero } from './scenes/hero.js';
+import { map } from './scenes/map.js';
+import { puzzle } from './scenes/puzzle.js';
 import { nav } from './scenes/nav.js';
 root.classList.add('js'); start();
-const N = nav(), H = hero(), F = footer();
-if (import.meta.env.DEV) Object.assign(window, { N, H, F });
+const N = nav(), H = hero(), M = map(), Z = puzzle(), F = footer();
+if (import.meta.env.DEV) Object.assign(window, { N, H, M, Z, F });
