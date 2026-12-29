@@ -24,7 +24,7 @@ npm run dev
 
 `npm run build` writes the finished site to `dist`. It is plain files, so any host can serve it.
 
-On Vercel, set the root directory to this folder. It finds the rest by itself.
+On Vercel, import the repository and press Deploy. The settings are in `vercel.json`, and every push to `main` goes online by itself. If this folder is part of a bigger repository, set the root directory to it first.
 
 ## Change it
 
@@ -69,7 +69,7 @@ The list is on the site, under Credits. It comes from `src/data/credits.js`.
 
 - Frank is from Wikimedia Commons, by Igor Bredikhin (CC BY 3.0), cut out.
 - The other dogs, the food, the lawn and the market are from [Unsplash](https://unsplash.com/license).
-- Mona Sans is under the [SIL Open Font License](https://openfontlicense.org/).
+- The font is Mona Sans, cut down to the letters the site needs, under the SIL Open Font License (`public/fonts/OFL.txt`).
 - The songs are old enough to belong to everyone. The arrangements and the barks were made for this site, and so was Floof.
 
 ## Where the facts come from
