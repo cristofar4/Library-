@@ -34,10 +34,10 @@ export function film() {
     pen.globalCompositeOperation = 'copy'; const d = Math.hypot(dx, dy), k = Math.min(1, 2.6 / (d || 1)), N = Math.max(1, Math.min(18, Math.ceil(d * k * 7))); pen.globalAlpha = 1 / N;
     for (let j = 0; j < N; j++) { const f = (j + .5) / N; pen.setTransform(1, 0, 0, 1, BOX / 2 + dx * k * f * R0, BOX / 2 + dy * k * f * R0); pen.rotate(turn + f * .11); pen.drawImage(skin, -R0, -R0, R0 * 2, R0 * 2); pen.globalCompositeOperation = 'lighter'; } clean = false;
   }
-  function load() { near = true; const t = v.currentTime || 0, src = `./film/fetch-${kind}.mp4`; if (v.getAttribute('src') === src) return; v.poster = `./film/poster-${kind}.webp`; v.preload = 'auto'; v.src = src; if (t) v.currentTime = t; if (inside) play(); }
+  function load() { near = true; const t = v.currentTime || 0, src = `./film/fetch-${kind}.mp4`; if (v.getAttribute('src') === src) return; v.poster = `./film/poster-${kind}.webp`; v.src = src; v.preload = 'auto'; if (t) v.currentTime = t; if (inside) play(); }
   const play = () => { tap.classList.remove('stop'); v.play()?.catch(e => { if (e.name === 'NotAllowedError') tap.classList.add('stop'); }); }, frame = (now, m) => { if (!held) n = Math.round((m.mediaTime + clamp(now + 16.7 - m.expectedDisplayTime, 0, 34) / 1000) * 60) % ALL; v.requestVideoFrameCallback(frame); }, exact = 'requestVideoFrameCallback' in v; if (exact) v.requestVideoFrameCallback(frame);
   let hid = false; document.addEventListener('visibilitychange', () => { if (document.hidden) { hid = !v.paused; v.pause(); } else if (hid && inside) play(); });
-  const saver = navigator.connection?.saveData; new IntersectionObserver(([e]) => { if (e.isIntersecting && !near && !saver) load(); }, { rootMargin: '110% 0px' }).observe(sec);
+  const saver = navigator.connection?.saveData; new IntersectionObserver(([e]) => { if (e.isIntersecting && !near && !saver) load(); }, { rootMargin: '60% 0px' }).observe(sec);
   new IntersectionObserver(([e]) => { on = e.isIntersecting; if (!on) nav.classList.remove('away'); const now = e.intersectionRatio > .3; if (now === inside) return; inside = now; if (!near || (calm && !player)) return; if (inside && !tap.classList.contains('stop')) play(); else if (!inside) v.pause(); }, { threshold: [0, .3, .31] }).observe(pin);
 
   /* ---------- hands ---------- */
