@@ -90,7 +90,7 @@ export function tales() {
       make(cur); while (!work(cur)); G.sets[cur].p.forEach(p => p.up.set(0)); old = null; clk = 9;
     },
     size(w, h) { measure(); L.w = w; L.h = h; },
-    draw(gl, dt, t) { frame(gl, dt, t); }, fail() { box.classList.add('flat'); },
+    draw(gl, dt, t) { frame(gl, dt, t); },
   });
   const measure = () => { const a = st.box.getBoundingClientRect(), b = page.getBoundingClientRect(), c = box.getBoundingClientRect(); L.win = [b.left - a.left, b.top - a.top, b.width]; L.sec = [b.left - c.left, b.top - c.top]; const s = b.width * .80; L.dog = [L.win[0] + b.width * .975 - W.asp * s, L.win[1] - s * .385, s]; Object.assign(pet.style, { left: `${b.width * .975 - W.asp * s + s * .02}px`, top: `${-s * .37}px`, width: `${s * .54}px`, height: `${s * .36}px` }); zz.style.left = `${b.width * .975 - W.asp * s + s * .50}px`; zz.style.top = `${-s * .36}px`; };
 

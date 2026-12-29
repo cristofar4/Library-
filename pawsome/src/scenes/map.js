@@ -82,7 +82,6 @@ export function map() {
     aa: true, px: 2.6e6, dpr: touch ? 1.6 : 1.75, ahead: '110% 0px',
     async load() { const [m, w] = await Promise.all([image('./img/map.webp'), image('./img/wood.webp')]); return { m, w }; },
     async init(gl) { P = program(gl, VS, FS); S.wall = program(gl, FULL, WALL); S.full = full(gl); S.map = texture(gl, this.data.m); S.wood = texture(gl, this.data.w, { repeat: true }); const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) { gl.bindTexture(gl.TEXTURE_2D, S.map); gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4); } await build(gl); layout(this.w, this.h); if (intro < 0 && !calm) breeds.forEach(b => b.c.z.set(3000)); },
-    fail() { box.insertBefore(Object.assign(new Image(), { src: './img/map.webp', alt: '', className: 'map-still' }), box.firstChild); },
     size: layout,
     draw(gl, dt, t) {
       const [px, py] = this.at(), over = py > M.top - 40 && py < H - 150 && t - pointer.at < 6 && (!touch || pointer.down || pan);

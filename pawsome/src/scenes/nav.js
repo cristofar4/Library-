@@ -11,11 +11,11 @@ export function nav() {
   let H = 72, small = false, W = 0, x0 = 0, ready = false, over = null, now = -1, blink = 2, last = '', offs = [], happy = 0, reach = 0;
 
   const measure = async () => {
-    small = innerWidth <= 1000; H = parseFloat(getComputedStyle(bar).getPropertyValue('--h')); const k = Math.min(2, devicePixelRatio || 1), r = bar.getBoundingClientRect(), t = track.getBoundingClientRect(); W = r.width; x0 = t.left - r.left; Object.assign(L2.style, { left: x0 + 'px', top: t.top - r.top + 'px', width: t.width + 'px', height: t.height + 'px' });
+    small = innerWidth <= 1120; H = parseFloat(getComputedStyle(bar).getPropertyValue('--h')); const k = Math.min(2, devicePixelRatio || 1), r = bar.getBoundingClientRect(), t = track.getBoundingClientRect(); W = r.width; x0 = t.left - r.left; Object.assign(L2.style, { left: x0 + 'px', top: t.top - r.top + 'px', width: t.width + 'px', height: t.height + 'px' });
     cv.width = (W + 40) * k; cv.height = (H + 34) * k; cv.style.width = W + 40 + 'px'; cv.style.height = H + 34 + 'px'; cv.style.transform = 'translate(-20px,-24px)'; await frank.size(H, k);
-    const U = LEN * H, a = U * RUMP + 8, b = t.width - U * .43 - 4, wide = list.map(it => it.b.firstChild.offsetWidth);
+    const U = LEN * H, a0 = U * RUMP + 8, b = t.width - U * .43 - 4, wide = list.map(it => it.b.firstChild.offsetWidth);
     if (small) { const min = Math.min(118, t.width * .34), max = t.width - U - 2; list.forEach((it, i) => { it.E = lerp(min, max, i / list.length); it.w = wide[i]; }); }
-    else { const show = list.slice(1), sum = show.reduce((s, it, i) => s + wide[i + 1], 0), gap = (b - a - sum) / (show.length - 1 || 1); let X = a; list[0].E = 0; list[0].b.style.visibility = 'hidden'; show.forEach((it, i) => { it.x = X; it.w = wide[i + 1]; it.a.style.left = it.b.style.left = X + 'px'; X += it.w + gap; it.E = it.x + it.w + 7 - SHOULDER * U; }); }
+    else { const show = list.slice(1), sum = show.reduce((s, it, i) => s + wide[i + 1], 0), n = show.length - 1 || 1, a = a0 + clamp(b - a0 - sum - 46 * n, 0, U + 6 - a0), gap = (b - a - sum) / n; let X = a; list[0].b.style.visibility = 'hidden'; show.forEach((it, i) => { it.x = X; it.w = wide[i + 1]; it.a.style.left = it.b.style.left = X + 'px'; X += it.w + gap; it.E = it.x + it.w + 7 - SHOULDER * U; }); list[0].E = a > U * .94 ? 0 : Math.max(0, show[0].E); }
     const mid = .607 * H - (small ? 17 + (H - 19) / 2 : 20 + (H - 22) / 2); track.style.setProperty('--y0', mid + 'px'); ready = true;
     offs = items.map(s => s.getBoundingClientRect().top + scrollY); x.setTransform(k, 0, 0, k, 0, 0); last = '';
   };

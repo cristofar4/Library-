@@ -1,5 +1,5 @@
 // Floof is on the night shift. Every hair was rendered; the eyes, ears, tongue and petting are live.
-import { $, Spring, Stage, calm, clamp, clock, damp, pointer, rand, smooth, tick, touch, view } from '../lib/core.js';
+import { $, Spring, Stage, calm, clamp, clock, damp, lock, pointer, rand, smooth, tick, touch, view } from '../lib/core.js';
 import { FULL, NOISE, full, geometry, image, program, target, texture } from '../lib/gl.js';
 import { bus, buzz, crumbs, sound, treat } from '../lib/play.js';
 import site from '../../site.config.js';
@@ -24,6 +24,8 @@ const EAR = [.54, .06173, .80, .70216], PIV = [.588, .115], EYES = [[.4433, .356
 export function footer() {
   const box = $('#night'), zz = box.querySelector('.zz'); let P, L = {}, nap, last = null, love = 0, awake = 0, ball, boop = 0, sleepy = 6, purr = 0, blink = 3;
   const eL = new Spring(0, 55, 4.6), eR = new Spring(0, 55, 4.6), lx = new Spring(0, 130, 19), ly = new Spring(0, 130, 19), lid = new Spring(.5, 90, 15), low = new Spring(.1, 90, 15), big = new Spring(1, 120, 10), tng = new Spring(0, 130, 10), sq = new Spring(0, 160, 9);
+  const dlg = $('#credits'), shut = () => { dlg.classList.add('bye'); setTimeout(() => { dlg.close(); dlg.classList.remove('bye'); lock(false); }, calm ? 0 : 260); };
+  $('#credits-b').addEventListener('click', e => { if (!dlg.showModal) return; e.preventDefault(); e.stopPropagation(); dlg.showModal(); lock(true); sound('paper'); }); $('#credits-x').addEventListener('click', shut); dlg.addEventListener('cancel', e => { e.preventDefault(); shut(); }); dlg.addEventListener('click', e => { if (e.target === dlg) shut(); });
   if (site.email) $('#foot-big').innerHTML = `<a href="mailto:${site.email}">${site.email}</a>`;
   $('#foot-s').innerHTML = (site.social || []).map(s => `<a href="${s.url}" target="_blank" rel="noopener">${s.name}</a>`).join(' ');
   const layout = (w, h) => { const tall = w < 820, iw = tall ? Math.max(w * 1.95, h * .80) : Math.min(w * .90, h * 1.36), ih = iw * 1296 / 2000; L = { w, h, iw, ih, x: w / 2 - iw / 2, y: h - ih * (tall ? .985 : .955) }; L.at = (u, v) => [L.x + u * iw, L.y + v * ih]; };

@@ -15,11 +15,13 @@ const TEAM = [
   { k: 'dumpling', name: 'Dumpling', kind: 'pug', about: 'Mostly breathing. Some running.', h: 1.16, v: 6.9, end: 'Needs a chair' },
   { k: 'pip', name: 'Pip', kind: 'jack russell', about: 'Would win, if there were no leaves.', h: 1.26, v: 9.1, end: 'Caught the leaf' },
 ];
-const GROUND = `in vec2 v; out vec4 o; uniform mat3 u_inv; uniform float u_mine; uniform float u_len; ${NOISE}
+const GROUND = `in vec2 v; out vec4 o; uniform mat3 u_inv; uniform float u_mine; uniform float u_len; uniform sampler2D u_hd; uniform vec4 u_hr; uniform float u_ha; ${NOISE}
 float line(float d,float w,float e){ return 1.-smoothstep(w-e,w+e,abs(d)); }
 void main(){ vec3 g=u_inv*vec3(v*2.-1.,1.); vec2 p=g.xy/g.z; vec2 f=fwidth(p); float l=p.y/${LANE}, id=floor(l);
   float n=mix(vn(p*34.),.5,smoothstep(.012,.05,f.x))*.5+mix(vn(p*90.),.5,smoothstep(.004,.018,f.x))*.5, big=fbm(p*vec2(.35,.8)); vec3 c=mix(vec3(.045,.335,.90),vec3(.095,.46,1.),big*.75+n*.36); c*=.93+.07*step(.5,fract(id*.5+.01)); c+=vec3(.05,.10,.10)*step(abs(id-u_mine),.1);
   float wear=smoothstep(.16,.42,vn(p*vec2(9.,30.))+.26); float w=line((fract(l+.5)-.5)*${LANE},.036,f.y*.75); float x0=line(p.x,.05,f.x*.75)+line(p.x-u_len,.16,f.x*.75); float tick=line(fract(p.x/10.+.5)*10.-5.,.03,f.x*.75)*step(fract(l+.12),.24)*step(5.,p.x)*step(p.x,u_len-4.);
+  // the painter lifted the lane lines where the headline goes
+  if(u_ha>0.){ vec2 h=(p-u_hr.xy)/u_hr.zw; h.y=1.-h.y; vec2 far=max(max(-h,h-1.),0.); w*=1.-u_ha*smoothstep(.004,.055,textureLod(u_hd,clamp(h,0.,1.),5.7).a)*(1.-smoothstep(.0,.05,max(far.x,far.y))); }
   c=mix(c,vec3(.95,.975,1.),clamp(w+x0+tick,0.,1.)*(.72+.28*wear)); vec2 q=v-vec2(.42,.62); c*=1.10-.34*dot(q,q)*1.3; o=vec4(c,1.); }`;
 const PVS = `layout(location=0) in vec2 a; uniform mat3 u_g; uniform vec4 u_r; out vec2 v; out vec2 w; void main(){ v=vec2(a.x,1.-a.y); w=u_r.xy+a*u_r.zw; gl_Position=vec4((u_g*vec3(w,1.)).xy,0.,(u_g*vec3(w,1.)).z); }`;
 const PFS = `in vec2 v; in vec2 w; out vec4 o; uniform sampler2D u_tex; uniform vec4 u_c; ${NOISE} void main(){ float a=texture(u_tex,v,-.6).a, k=smoothstep(.10,.34,vn(w*vec2(26.,30.))*.7+vn(w*7.)*.3+.06); a*=(.80+.20*k)*u_c.a; o=vec4(u_c.rgb,1.)*a; }`;
@@ -107,9 +109,10 @@ export function race() {
         const T = t - t0; for (const d of D) { let v = d.done ? (d.k === 'noodle' ? 3.4 : 4.2) : events(d, dt, T); if (d.done) { d.fly = 0; d.turn = 0; d.dir = 1; } d.cheer = damp(d.cheer, 0, .9, dt); if (d.i === mine) v += d.cheer * 1.9; if (d.over > 0) { d.over -= dt; v *= .25; d.turn = -.12; if (d.over <= 0) d.turn = 0; } d.vx = damp(d.vx, v, v < d.vx ? 6 : 3.2, dt); d.x += d.vx * dt; if (!d.done && d.x + d.dog.asp * d.h * .5 >= LEN) finish(d, T); }
         const lead = Math.max(...D.map(d => d.x)), me = D[mine].x, want = small ? me + .75 : Math.max(me + .4, Math.min(me + 2.5, lead - 1.2)); cam.x = damp(cam.x, Math.min(want, LEN + 5), 3.2, dt); if (state === 'race') D.forEach(d => { d.li.style.transform = `translateX(${clamp((d.x + 1) / LEN) * $('#race-pos').clientWidth}px)`; });
       } cam.pull = damp(cam.pull, state === 'race' ? .5 : 0, 2, dt); cam.up = damp(cam.up, state === 'idle' ? 0 : 1, 1.8, dt); for (const d of D) { d.wx = d.x; d.face = damp(d.face, d.dir, 14, dt); if (Math.abs(d.face) < .06) d.face = .06 * Math.sign(d.dir); gallop(d, dt); d.dog.breath = Math.sin(t * 9 + d.i) * .006; }
-      look(t); gl.viewport(0, 0, this.c.width, this.c.height); S.g.use({ u_inv: inv, u_mine: D[mine].lane, u_len: state === 'idle' || state === 'line' && S.headA > .6 ? 1e5 : LEN }); S.full.draw();
+      look(t); gl.viewport(0, 0, this.c.width, this.c.height); const hd = small ? S.headS : S.head, [gx, gy] = ground(W * .50, H * (small ? .60 : .665)), px = project(gx + .5, gy, 0)[0] - project(gx - .5, gy, 0)[0], hw = W * (small ? .70 : .60) / px, hh = hw / hd.a;
+      S.g.use({ u_hd: hd.tex, u_hr: [gx - hw * .5, gy - hh * .5, hw, hh], u_ha: S.headA > .01 ? S.headA : 0, u_inv: inv, u_mine: D[mine].lane, u_len: state === 'idle' || state === 'line' && S.headA > .6 ? 1e5 : LEN }); S.full.draw();
       // words painted on the rubber
-      if (S.headA > .01) { const hd = small ? S.headS : S.head, [gx, gy] = ground(W * (small ? .50 : .50), H * (small ? .60 : .665)), px = project(gx + .5, gy, 0)[0] - project(gx - .5, gy, 0)[0], w = W * (small ? .70 : .60) / px, h = w / hd.a; sign(hd, gx - w * .5, gy - h * .5, h, S.headA); }
+      if (S.headA > .01) sign(hd, gx - hw * .5, gy - hh * .5, hh, S.headA);
       if (state !== 'idle') { const near = x => Math.abs(x - cam.x) < 16; D.forEach(d => { if (near(1)) sign(S.nums[d.lane], .55, d.lane * LANE + .22, .84, 1 - S.headA); }); [[10, 1], [20, 3], [26, 0], [31, 4], [41, 2], [47, 3], [51, 0]].forEach(([x, l], i) => { if (near(x)) sign(S.marks[i], x + .25, l * LANE + .2, .9, .9); }); if (near(LEN)) for (const l of [0, 2, 4]) sign(S.fin, LEN - 3.3, l * LANE + .16, 1); if (near(LEN + 5)) sign(S.good, LEN + 1.4, 1.1, 5, 1); }
       if (leaf) { leaf.t += dt; }
       // shadows first, then dogs from the far lane to the near one

@@ -3,7 +3,7 @@ import { $, Spring, Stage, calm, clamp, damp, ease, lerp, pointer, rand, smooth,
 import { FULL, NOISE, full, geometry, place, program, target, texture } from '../lib/gl.js';
 import { Dog } from '../lib/dog.js';
 import { Word } from '../lib/word.js';
-import { bus, sound } from '../lib/play.js';
+import { bus, sound, treat } from '../lib/play.js';
 
 const PX = `layout(location=0) in vec2 a; uniform vec2 u_r; out vec2 p; void main(){ p=a; gl_Position=vec4(a.x/u_r.x*2.-1.,1.-a.y/u_r.y*2.,0.,1.); }`;
 const SKY = `in vec2 v; out vec4 o; uniform vec4 u_sun; uniform vec2 u_r;
@@ -181,5 +181,7 @@ export function hero() {
   const end = e => { if (!press) return; const p = press; press = lastFinger = null; if (e.type === 'pointercancel' || !stage.ready) return; if (p.moved < 9 && performance.now() - p.t < 400) { queue.push(p.p); if (queue.length > 3) queue.shift(); if (!auto) work(); } };
   addEventListener('pointerup', end); addEventListener('pointercancel', end);
   $('#again')?.addEventListener('click', async () => { auto = false; await wait(80); S.guilt = 0; S.ears = 1; await smear(.85); await wait(350); work(); });
+  const lips = () => { const [x, y] = mouth(), r = box.getBoundingClientRect(); return [x + r.left, y + r.top]; };
+  $('#treat-hero')?.addEventListener('click', e => { const r = e.currentTarget.getBoundingClientRect(); S.pant = false; S.jaw = .026; S.hy.to = -.03; treat(lips, () => { S.hy.to = 0; S.y.v -= .5; tween(.95, (k, t) => { S.jaw = Math.sin(t * 27) * .011 * (1 - t * .4); }, t => t).then(() => { S.jaw = 0; S.pant = true; }); }, [r.left + 34, r.top + r.height / 2]); });
   return { dog, stage, S, mouth: () => { const [x, y] = mouth(), r = box.getBoundingClientRect(); return [x + r.left, y + r.top]; } };
 }
