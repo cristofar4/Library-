@@ -68,9 +68,11 @@ export function puzzle() {
 
   /* ---------- lay everything out ---------- */
   function size() {
-    W = box.clientWidth; H = box.clientHeight; small = W < 900; cv.width = W * dpr; cv.height = H * dpr; const f = small ? 17 : 26;
+    W = box.clientWidth; H = box.clientHeight; small = W <= 900; cv.width = W * dpr; cv.height = H * dpr; const f = small ? 17 : 26;
     if (small) { const top = $('.puz-head').offsetHeight + f + 16, h = Math.min((W - 40 - f * 2) / AR, H - top - f - 14 - 224 - 120, 620), w = h * AR; B = { w, h, x: (W - w) / 2, y: top, f }; }
-    else { const h = Math.min(H - 284, 640), w = h * AR; B = { w, h, x: W * .515 - w / 2, y: 122 + (H - 284 - h) / 2, f }; }
+    else { // never under the text, and always a shelf's width of table left for the loose pieces
+      const e = $('.puz-head'), l = e.offsetLeft + e.offsetWidth + 22 + f, h = Math.min(H - 284, 640, (W - l - f - 26 - Math.max(24, W * .035) - 190) / AR), w = h * AR; B = { w, h, x: Math.max(W * .515 - w / 2, l), y: 122 + (H - 284 - h) / 2, f };
+    }
     return compose().then(() => { cut(); board(); scatter(true); });
   }
   // A finger on a loose piece must never scroll the page. Phones only take touch-action's word for that, so every

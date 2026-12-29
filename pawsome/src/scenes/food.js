@@ -6,10 +6,11 @@ import { bus, buzz, crumbs, sound } from '../lib/play.js';
 import { WORD, foods } from '../data/foods.js';
 
 // halftone hills on both sides of her, and a ripple that carries the answer outwards
-const DOTS = `in vec2 v; out vec4 o; uniform vec2 u_px; uniform float u_t; uniform vec3 u_ring; uniform vec3 u_col; uniform float u_tint; uniform float u_s; uniform vec2 u_p; ${NOISE}
+const DOTS = `in vec2 v; out vec4 o; uniform vec2 u_px; uniform float u_t; uniform vec3 u_ring; uniform vec3 u_col; uniform float u_tint; uniform float u_s; uniform vec2 u_p; uniform vec4 u_tx[8]; uniform float u_in; ${NOISE}
 void main(){ vec2 p=vec2(v.x,1.-v.y)*u_px, id=floor(p/u_s), c=(id+.5)*u_s, d=p-c; float side=abs(c.x/u_px.x-.5)*2.; vec2 q=c/u_px.y;
   float n=fbm(q*vec2(2.1,3.4)+vec2(u_t*.045,-u_t*.03)), hill=.50+.16*sin(q.x*3.1+u_t*.22)+.34*(n-.5); float w=smoothstep(.30,.0,abs(q.y-hill))*smoothstep(.24,.72,side); w*=.35+.95*vn(q*vec2(9.,26.)+vec2(u_t*.16,u_t*.05));
   float r=length(c-u_ring.xy), wave=exp(-pow((r-u_ring.z)/58.,2.)), in_=smoothstep(u_ring.z+40.,u_ring.z-40.,r)*u_tint; w+=wave*.85*smoothstep(1900.,300.,u_ring.z)*step(1.,u_ring.z); w+=.42*exp(-dot(c-u_p,c-u_p)/9000.);
+  float room=1.; for(int i=0;i<8;i++){ vec4 b=u_tx[i]; if(b.z<=b.x) continue; vec2 e=max(abs(c-(b.xy+b.zw)*.5)-(b.zw-b.xy)*.5,0.); room*=smoothstep(4.,u_s*3.4,length(e)); } w*=mix(1.,room,u_in);
   w*=smoothstep(.02,.16,q.y)*smoothstep(1.,.86,q.y)*mix(1.,smoothstep(.40,.74,side),smoothstep(.40,.27,q.y)); float R=u_s*.46*sqrt(clamp(w,0.,1.)), a=1.-smoothstep(R-.7,R+.7,length(d)); if(R<.45) a=0.; vec3 base=mix(vec3(.045,.11,.24),vec3(.066,.41,.96),smoothstep(.45,1.,n+.25*(1.-side))); vec3 col=mix(base,u_col,clamp(in_+wave,0.,1.)); o=vec4(col,1.)*a*.92; }`;
 const TINT = [[.94, .27, .17], [.94, .27, .17], [.96, .70, .05], [.07, .41, .96]];
 const SPOT = { grapes: [.075, .38, 128, -8], banana: [.205, .47, 158, 10], pizza: [.080, .635, 170, -12], strawberry: [.275, .66, 92, 14], avocado: [.195, .83, 116, -16], burger: [.060, .90, 128, 6], orange: [.795, .42, 128, 8], egg: [.925, .38, 150, -9], cake: [.905, .64, 178, 4], blueberries: [.740, .65, 138, -4], cheese: [.805, .87, 136, 6], watermelon: [.945, .885, 150, -10] };
@@ -37,7 +38,13 @@ export function food() {
   async function back() { const F = fly, q = box.getBoundingClientRect(); if (!F) return; const r = F.it.b.getBoundingClientRect(), x0 = F.x.x, y0 = F.y.x; await tween(.42, (k, t) => { F.x.set(lerp(x0, r.left + r.width / 2 - q.left, k)); F.y.set(lerp(y0, r.top + r.height / 2 - q.top, k) - Math.sin(Math.PI * t) * 50); F.k.to = 1; }, ease.io); drop(); }
 
   /* ---------- the verdict ---------- */
-  function write(q, word, cls, text, vet) { head.innerHTML = `<h2><span class="q">${q}</span> ${word ? `<span class="a ${cls}">${word}</span>` : ''}</h2><p>${text}${vet ? ' <b>If he already ate some, call your vet now.</b>' : ''}</p>`; }
+  // the dots step aside for the words
+  const tx = new Float32Array(32); let aside = 0; const makeRoom = () => {
+    const h = $('h2', head), L = [], ox = head.offsetLeft, oy = head.offsetTop, add = (x, y, w, t) => { if (w < 2) return; const l = L.find(l => Math.abs(l[1] - y) < 8); if (l) { l[0] = Math.min(l[0], x); l[2] = Math.max(l[2], x + w); l[3] = Math.max(l[3], y + t); } else L.push([x, y, x + w, y + t]); };
+    const lines = e => { const q = e.getBoundingClientRect(), r = document.createRange(), T = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); while (T.nextNode()) { r.selectNodeContents(T.currentNode); for (const c of r.getClientRects()) add(ox + e.offsetLeft + c.left - q.left, oy + e.offsetTop + c.top - q.top, c.width, c.height); } };
+    const S = $$('span', h); S.length ? S.forEach(s => add(ox + s.offsetLeft, oy + s.offsetTop, s.offsetWidth, s.offsetHeight)) : lines(h); lines($('p', head)); tx.fill(0); L.slice(0, 8).forEach((l, i) => tx.set(l, i * 4)); aside = calm ? 1 : 0;
+  }; document.fonts?.ready.then(makeRoom);
+  function write(q, word, cls, text, vet) { head.innerHTML = `<h2><span class="q">${q}</span> ${word ? `<span class="a ${cls}">${word}</span>` : ''}</h2><p>${text}${vet ? ' <b>If he already ate some, call your vet now.</b>' : ''}</p>`; makeRoom(); }
   const say = (f, label) => { write(esc(label || f.n) + '?', WORD[f.v], 'v' + f.v, f.t, f.vet); col = TINT[f.v]; ring = 1; const b = $('#bowls .b' + (f.v < 2 ? 0 : f.v)); b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); bus.emit('ate', f); };
   async function give(f, label) {
     if (busy) return; busy = true; const id = ++turn; if (!fly) launch(f, items.find(i => i.f === f && !small) || null, label); const F = fly, x0 = F.x.x, y0 = F.y.x, eat = f.v >= 2, far = Math.hypot(x0 - mouth()[0], y0 - mouth()[1]) > 90;
@@ -69,7 +76,7 @@ export function food() {
   /* ---------- Olive ---------- */
   const mouth = () => { const [x, y] = dog.point(.505, .57); return [O.x - dog.asp * O.s / 2 + x * O.s, O.y + y * O.s]; };
   function layout(w, h) {
-    W = w; H = h; small = w <= 820; const top = small ? 282 : 306, bar = form.offsetTop; O = { x: w / 2, s: Math.min(bar + (small ? 34 : 40) - top, small ? 380 : 560) }; O.y = bar + (small ? 34 : 40) - O.s;
+    W = w; H = h; small = w <= 820; const top = small ? 282 : 306, bar = form.offsetTop; O = { x: w / 2, s: Math.min(bar + (small ? 34 : 40) - top, small ? 380 : 560) }; O.y = bar + (small ? 34 : 40) - O.s; makeRoom();
     if (small) items.forEach(it => { const k = { banana: 1.25, pineapple: 1.1 }[it.f.k] || 1, i = it.b.querySelector('img'); const set = () => { const a = i.naturalWidth / i.naturalHeight || 1, hh = Math.round(Math.min(92, 118 / a) * k); it.b.style.height = hh + 'px'; it.b.style.width = Math.round(hh * a) + 'px'; }; i.complete ? set() : i.addEventListener('load', set, { once: true }); i.loading = 'eager'; });
     else { const u = clamp(Math.min(w / 1440, h / 860), .62, 1.12); items.forEach(it => { const p = SPOT[it.f.k]; if (!p) { it.b.style.display = 'none'; return; } it.b.style.width = it.b.style.height = p[2] * u + 'px'; it.px = p[0] * w - p[2] * u / 2; it.py = p[1] * h - p[2] * u / 2; it.rot = p[3] * Math.PI / 180; }); }
   }
@@ -86,7 +93,7 @@ export function food() {
       jaw.to = chew ? -.026 + Math.sin(chew * 22) * .024 : open ? .042 : want * .038; jaw.step(dt); dog.j.jaw.sy = damp(dog.j.jaw.sy, chew ? .60 + Math.sin(chew * 22) * .20 : sniff ? .72 : 1 + want * .10 + open * .1, 26, dt);
       dog.live(dt, t, { look: [clamp(L[0] + sway, -1.6, 1.6), L[1]], tilt: tilt + (typing > 0 && inp.value.length > 2 ? .10 : 0), hx: hx.x, hy: hy.x, pant: !chew && !sniff && !act && (happy > 0 || want < .1), jaw: jaw.x, ears: want * .9 }); if (flare) { dog.j.earL.a += flare * (.34 + .26 * Math.sin(act.t * 20 + 1.2)); dog.j.earR.a -= flare * (.34 + .26 * Math.sin(act.t * 20 - 1.9)); }
       if (ring) { ring += dt * (900 + ring * 1.1); tint = 1; if (ring > 2600) ring = 0; } else tint = damp(tint, 0, .55, dt);
-      gl.viewport(0, 0, this.c.width, this.c.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); S.dots.use({ u_px: [W, H], u_t: calm ? 4 : t, u_ring: [mx, my, ring || (tint > .01 ? 4000 : 0)], u_col: col, u_tint: tint, u_s: small ? 9.5 : 12, u_p: !touch && t - pointer.at < 3 ? [px, py] : [-999, -999] }); S.full.draw();
+      gl.viewport(0, 0, this.c.width, this.c.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); S.dots.use({ u_px: [W, H], u_t: calm ? 4 : t, u_ring: [mx, my, ring || (tint > .01 ? 4000 : 0)], u_col: col, u_tint: tint, u_s: small ? 9.5 : 12, u_p: !touch && t - pointer.at < 3 ? [px, py] : [-999, -999], u_tx: tx, u_in: aside = damp(aside, 1, 7, dt) }); S.full.draw();
       dog.draw(place(W, H, O.x - dog.asp * O.s / 2, O.y, O.s));
     },
   });
