@@ -26,10 +26,10 @@ export function footer() {
   const eL = new Spring(0, 55, 4.6), eR = new Spring(0, 55, 4.6), lx = new Spring(0, 130, 19), ly = new Spring(0, 130, 19), lid = new Spring(.5, 90, 15), low = new Spring(.1, 90, 15), big = new Spring(1, 120, 10), tng = new Spring(0, 130, 10), sq = new Spring(0, 160, 9);
   const dlg = $('#credits'), shut = () => { dlg.classList.add('bye'); setTimeout(() => { dlg.close(); dlg.classList.remove('bye'); lock(false); }, calm ? 0 : 260); };
   $('#credits-b').addEventListener('click', e => { if (!dlg.showModal) return; e.preventDefault(); e.stopPropagation(); dlg.showModal(); lock(true); sound('paper'); }); $('#credits-x').addEventListener('click', shut); dlg.addEventListener('cancel', e => { e.preventDefault(); shut(); }); dlg.addEventListener('click', e => { if (e.target === dlg) shut(); });
-  if (site.email) $('#foot-big').innerHTML = `<a href="mailto:${site.email}">${site.email}</a>`;
+  if (site.email) { const b = $('#foot-big'); b.innerHTML = `<a href="mailto:${site.email}">${site.email}</a>`; b.style.setProperty('--fit', `calc((100vw - 36px) / ${(site.email.length * .56).toFixed(1)})`); }
   $('#foot-s').innerHTML = (site.social || []).map(s => `<a href="${s.url}" target="_blank" rel="noopener">${s.name}</a>`).join(' ');
   const layout = (w, h) => { // as big as he can be without his hair in the words above him
-    const tall = w <= 820, high = h > w * .9, top = tall ? 290 : high ? 250 : 94 + clamp(w * .054, 40, 78) * .87, sit = tall ? .985 : .955, iw = Math.min(tall ? Math.max(w * 1.95, h * .80) : high ? w * 1.45 : Math.min(w * .90, h * 1.36), (h - top) / sit * 2000 / 1296), ih = iw * 1296 / 2000; L = { w, h, iw, ih, x: w / 2 - iw / 2, y: h - ih * sit }; L.at = (u, v) => [L.x + u * iw, L.y + v * ih]; };
+    const tall = w <= 820, high = h > w * .9, top = tall ? (w < 400 ? 308 : 290) : high ? 250 : 94 + clamp(w * .054, 40, 78) * .87, sit = tall ? .985 : .955, iw = Math.min(tall ? Math.max(w * 1.95, h * .80) : high ? w * 1.45 : Math.min(w * .90, h * 1.36), (h - top) / sit * 2000 / 1296), ih = iw * 1296 / 2000; L = { w, h, iw, ih, x: w / 2 - iw / 2, y: h - ih * sit }; L.at = (u, v) => [L.x + u * iw, L.y + v * ih]; };
   const st = new Stage($('#c-floof'), {
     ahead: '100% 0px', px: 2.4e6,
     load: async () => { const [body, ear, tongue] = await Promise.all(['floof', 'floof-ear', 'floof-tongue'].map(n => image(`./img/${n}.webp`))); return { body, ear, tongue }; },

@@ -21,7 +21,7 @@ void main(){ vec3 g=u_inv*vec3(v*2.-1.,1.); vec2 p=g.xy/g.z; vec2 f=fwidth(p); f
   float n=mix(vn(p*34.),.5,smoothstep(.012,.05,f.x))*.5+mix(vn(p*90.),.5,smoothstep(.004,.018,f.x))*.5, big=fbm(p*vec2(.35,.8)); vec3 c=mix(vec3(.045,.335,.90),vec3(.095,.46,1.),big*.75+n*.36); c*=.93+.07*step(.5,fract(id*.5+.01)); c+=vec3(.05,.10,.10)*step(abs(id-u_mine),.1);
   float wear=smoothstep(.16,.42,vn(p*vec2(9.,30.))+.26); float w=line((fract(l+.5)-.5)*${LANE},.036,f.y*.75); float x0=line(p.x,.05,f.x*.75)+line(p.x-u_len,.16,f.x*.75); float tick=line(fract(p.x/10.+.5)*10.-5.,.03,f.x*.75)*step(fract(l+.12),.24)*step(5.,p.x)*step(p.x,u_len-4.);
   // the painter lifted the lane lines where the headline goes
-  if(u_ha>0.){ vec2 h=(p-u_hr.xy)/u_hr.zw; h.y=1.-h.y; vec2 far=max(max(-h,h-1.),0.); w*=1.-u_ha*smoothstep(.004,.055,textureLod(u_hd,clamp(h,0.,1.),5.7).a)*(1.-smoothstep(.0,.05,max(far.x,far.y))); }
+  if(u_ha>0.){ vec2 h=(p-u_hr.xy)/u_hr.zw; h.y=1.-h.y; vec2 far=max(max(-h,h-1.),0.); float k=1.-u_ha*smoothstep(.004,.055,textureLod(u_hd,clamp(h,0.,1.),5.7).a)*(1.-smoothstep(.0,.05,max(far.x,far.y))); w*=k; tick*=k; }
   c=mix(c,vec3(.95,.975,1.),clamp(w+x0+tick,0.,1.)*(.72+.28*wear)); vec2 q=v-vec2(.42,.62); c*=1.10-.34*dot(q,q)*1.3; o=vec4(c,1.); }`;
 const PVS = `layout(location=0) in vec2 a; uniform mat3 u_g; uniform vec4 u_r; out vec2 v; out vec2 w; void main(){ v=vec2(a.x,1.-a.y); w=u_r.xy+a*u_r.zw; gl_Position=vec4((u_g*vec3(w,1.)).xy,0.,(u_g*vec3(w,1.)).z); }`;
 const PFS = `in vec2 v; in vec2 w; out vec4 o; uniform sampler2D u_tex; uniform vec4 u_c; ${NOISE} void main(){ float a=texture(u_tex,v,-.6).a, k=smoothstep(.10,.34,vn(w*vec2(26.,30.))*.7+vn(w*7.)*.3+.06); a*=(.80+.20*k)*u_c.a; o=vec4(u_c.rgb,1.)*a; }`;
@@ -105,7 +105,7 @@ export function race() {
     },
     size(w, h) { W = w; H = h; small = w < 700; low(); },
     draw(gl, dt, t) {
-      W = this.w; H = this.h; const s = this; if (state === 'idle') { S.headA = damp(S.headA, 1, 3, dt); cam.x += 5.4 * dt; D.forEach(d => { d.off = damp(d.off, PACK[d.k] * (small ? .62 : 1.12) + Math.sin(t * .5 + d.i * 2) * .28, 1.6, dt); d.vx = 6.4; d.x = cam.x + d.off; d.fly = 0; if (d.hop > 0) { d.hop -= dt; d.fly = Math.sin((1 - d.hop / .5) * Math.PI) * .45; } }); }
+      W = this.w; H = this.h; const s = this; if (state === 'idle') { S.headA = damp(S.headA, 1, 3, dt); cam.x += 5.4 * dt; D.forEach(d => { d.off = damp(d.off, PACK[d.k] * (small ? .62 : 1.12) + (small && !d.lane ? .40 : 0) + Math.sin(t * .5 + d.i * 2) * (small && !d.lane ? .10 : .28), 1.6, dt); d.vx = 6.4; d.x = cam.x + d.off; d.fly = 0; if (d.hop > 0) { d.hop -= dt; d.fly = Math.sin((1 - d.hop / .5) * Math.PI) * .45; } }); }
       if (state === 'race' || state === 'out') {
         const T = t - t0; for (const d of D) { let v = d.done ? (d.k === 'noodle' ? 3.4 : 4.2) : events(d, dt, T); if (d.done) { d.fly = 0; d.turn = 0; d.dir = 1; } d.cheer = damp(d.cheer, 0, .9, dt); if (d.i === mine) v += d.cheer * 1.9; if (d.over > 0) { d.over -= dt; v *= .25; d.turn = -.12; if (d.over <= 0) d.turn = 0; } d.vx = damp(d.vx, v, v < d.vx ? 6 : 3.2, dt); d.x += d.vx * dt; if (!d.done && d.x + d.dog.asp * d.h * .5 >= LEN) finish(d, T); }
         // on a phone the camera is led by its own lag, so your dog stays in the picture
