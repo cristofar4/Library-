@@ -27,7 +27,7 @@ export const clock = { t: 0, dt: .016 };
 export const tick = f => (fns.add(f), () => fns.delete(f));
 function loop(ms) {
   requestAnimationFrame(loop);
-  clock.dt = Math.min(.05, (ms - last) / 1000 || .016); last = ms; clock.t += clock.dt;
+  clock.dt = Math.min(.05, (ms - last) / 1000 || .016) * (globalThis.__slow ?? 1); last = ms; clock.t += clock.dt;
   for (const f of fns) f(clock.dt, clock.t);
 }
 /** run fn(0..1) over s seconds, resolves at the end */
@@ -61,6 +61,7 @@ export const goTo = (target, offset = 0) => {
   const e = typeof target === 'string' ? $(target) : target; if (!e) return;
   if (lenis) lenis.scrollTo(e, { offset, duration: 1.5 }); else scrollTo({ top: e.getBoundingClientRect().top + scrollY + offset, behavior: calm ? 'auto' : 'smooth' });
 };
+export const scrollToY = y => { if (lenis) lenis.scrollTo(y, { duration: 1 }); else scrollTo({ top: y, behavior: calm ? 'auto' : 'smooth' }); };
 /** 0..1 while a tall section scrolls through its sticky child */
 export const through = e => { const r = e.getBoundingClientRect(); return clamp(-r.top / Math.max(1, r.height - view.h)); };
 

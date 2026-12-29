@@ -76,10 +76,10 @@ export function hero() {
   const left = () => grid.reduce((a, b) => a + b, 0) / grid.length;
 
   function stamp(a, b, r, mode, d = 0, cap = 0) {
-    const gl = stage.gl; cream.bind(); const x0 = Math.min(a[0], b[0]) - r * 1.5, x1 = Math.max(a[0], b[0]) + r * 1.5, y0 = Math.min(a[1], b[1]) - r * 1.5, y1 = Math.max(a[1], b[1]) + r * 1.5;
+    const gl = stage.gl; if (!gl) return; cream.bind(); const x0 = Math.min(a[0], b[0]) - r * 1.5, x1 = Math.max(a[0], b[0]) + r * 1.5, y0 = Math.min(a[1], b[1]) - r * 1.5, y1 = Math.max(a[1], b[1]) + r * 1.5;
     prog.smear.use({ u_r: [L.w, L.h], u_a: a, u_b: b, u_w: r, u_d: d, u_seed: seed, u_mode: mode, u_cap: cap }); prog.dyn.put(new Float32Array([x0, y0, x1, y0, x0, y1, x1, y0, x1, y1, x0, y1])).draw(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); dirty = true;
   }
-  const clear = () => { const gl = stage.gl; cream.bind(); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.bindFramebuffer(gl.FRAMEBUFFER, null); grid = new Float32Array(70).fill(1); dirty = true; done = false; };
+  const clear = () => { const gl = stage.gl; if (!gl) return; cream.bind(); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.bindFramebuffer(gl.FRAMEBUFFER, null); grid = new Float32Array(70).fill(1); dirty = true; done = false; };
   // a zig-zag of cream, like someone dragged a cake along the window
   function path() {
     const b = L.band, P = [[.03, .24], [.5, .10], [.93, .20], [.99, .40], [.62, .44], [.06, .50], [.02, .72], [.42, .80], [.80, .78], [.96, .84]], out = [], R = Math.min(b.h * .205, 60);
