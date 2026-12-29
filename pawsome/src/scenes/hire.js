@@ -1,5 +1,5 @@
 // We're hiring. Fill in the form, fold it, throw it. Noodle does the rest.
-import { $, $$, Spring, Stage, calm, clamp, clock, damp, ease, el, lerp, onSize, pick, pointer, rand, scrollToY, seen, smooth, tick, touch, tween, view, wait } from '../lib/core.js';
+import { $, $$, Spring, Stage, calm, clamp, clock, damp, ease, el, lerp, lock, onSize, pick, pointer, rand, scrollToY, seen, smooth, tick, touch, tween, view, wait } from '../lib/core.js';
 import { Dog } from '../lib/dog.js';
 import { geometry, place, program, texture } from '../lib/gl.js';
 import { bars, foil, lid, poster, strap } from '../lib/office.js';
@@ -76,8 +76,9 @@ export function hire() {
     e.preventDefault(); if (st !== 'form') return; name.blur();
     if (!nm() && !tries++) { const n = $('.f-n'); n.classList.remove('nudge'); void n.offsetWidth; n.classList.add('nudge'); say('A name would help. Any name.'); name.focus(); return; }
     if (!nm()) name.value = 'Good Dog'; if (!val('skill')) { form.elements.skill.value = 'nap'; } if (!val('weak')) form.elements.weak.value = 'cheese';
-    tries = 0; if (!press || !G?.ready) { st = 'read'; box.classList.add('busy'); form.classList.add('gone'); await wait(calm ? 100 : 500); return hired(); }
-    st = 'fold'; const r = box.getBoundingClientRect(); if (r.top > 30 || r.top < -20) scrollToY(view.y + r.top);
+    tries = 0; const r = box.getBoundingClientRect(); if (r.top > 30 || r.top < -20) scrollToY(scrollY + r.top);
+    if (!press || !G?.ready) { st = 'read'; box.classList.add('busy'); form.classList.add('gone'); await wait(calm ? 100 : 500); return hired(); }
+    st = 'fold';
     form.classList.add('flat'); const pic = await snap(form, min(3, max(2, devicePixelRatio || 1)), '#fff'); form.classList.remove('flat');
     if (tex) gl.deleteTexture(tex); tex = texture(gl, pic); const hh = form.offsetHeight / form.offsetWidth; if (abs(P.h - hh) > .002) { const q = new Plane(hh); Object.assign(P, { h: q.h, F: q.F, f: q.f, n: q.n, d: q.d }); } P.fold(0); measure();
     const rot = parseFloat(getComputedStyle(form).rotate) * PI / 180 || 0, small = L.W <= 900, vy = view.h * .5 - (r.top > 30 || r.top < -20 ? 0 : r.top); Object.assign(A, { x: L.home[0], y: L.home[1], s: L.s0, head: rot, roll: 0, pitch: 0, lift: .06, a: 1, on: true }); box.classList.add('busy'); say(''); requestAnimationFrame(() => requestAnimationFrame(() => form.classList.add('gone')));
@@ -105,14 +106,23 @@ export function hire() {
     $('#bd-n').textContent = w; $('#bd-j').textContent = sk[1]; $('#bd-w').textContent = 'Start: now'; $('#bd-warn').innerHTML = wk[2]; $('#bd-bar path').setAttribute('d', bars(w)); if (!photo) $('#bd-img').src = './img/moved.webp';
     const s = $('#bd-sign'), q = s.getContext('2d'); s.width = 292; s.height = 104; if (ink) q.drawImage(pad, 0, 0, pad.width, pad.height, 0, 0, 292, 292 * pad.height / pad.width); else { q.fillStyle = '#8a97b0'; q.font = '500 25px Text, system-ui, sans-serif'; q.fillText('(refused to sign)', 0, 76); }
     const far = max(...[[0, 0], [L.W, 0], [0, L.H], [L.W, L.H]].map(([x, y]) => hypot(x - L.cx, y - L.cy))); sun.style.transform = `scale(${(far * 2 / L.d * 1.04).toFixed(2)})`; box.classList.add('hired', 'busy'); $('#h-b').hidden = false; sound('ding'); if (!calm) for (let i = 0; i < 5; i++) setTimeout(() => { sound('stamp'); buzz(10); lidA.v += 2.4; }, 700 + i * 85);
-    setTimeout(() => { drop(); fit(); }, calm ? 0 : 620); setTimeout(() => { const lack = $('#h-more').getBoundingClientRect().bottom + 18 - view.h; if (st === 'hired' && lack > 4 && lack < 260) scrollToY(view.y + lack); }, calm ? 60 : 2100); // short phones: bring the buttons up $('#h-b').focus({ preventScroll: true }); setTimeout(() => { if (st === 'hired') say('Go on. Give it a swing.'); }, 4200); bus.emit('hired', { name: w, job: sk[1], weak: val('weak') });
+    // short phones: once the badge hangs still, bring the buttons up
+    setTimeout(() => { const lack = $('#h-more').getBoundingClientRect().bottom + 18 - view.h; if (st === 'hired' && lack > 4 && lack < 260) scrollToY(scrollY + lack); }, calm ? 60 : 2100);
+    setTimeout(() => { drop(); fit(); }, calm ? 0 : 620); $('#h-b').focus({ preventScroll: true }); setTimeout(() => { if (st === 'hired') say('Go on. Give it a swing.'); }, 4200); bus.emit('hired', { name: w, job: sk[1], weak: val('weak') });
   }
   $('#h-more').addEventListener('click', async () => { if (st !== 'hired') return; st = 'form'; pullUp(); sun.style.transform = ''; box.classList.remove('hired', 'busy'); $('#h-b').hidden = true; form.reset(); wipe(); if (photo) { URL.revokeObjectURL(photo); photo = null; } $('#f-img').hidden = true; $('#f-pt').hidden = false; form.classList.remove('gone'); form.classList.add('back'); A.on = false; trail = 0; path = null; leap = null; say('Next.'); setTimeout(() => form.classList.remove('back'), 950); });
   const print = async () => { badge.classList.add('flat'); const s = snap($('#bd-f'), 3, '#fff'); const pic = await s; badge.classList.remove('flat'); return poster(pic, strapPic); };
+  // Some browsers inside other apps, and pages inside a frame, may not save files. There the finished picture opens up, to press and hold.
+  const boxed = (() => { try { if (self !== top) return true; } catch { return true; } return /Instagram|FBA[NV]|; wv\)|\bLine\/|TikTok|musical_ly|Snapchat|Twitter/i.test(navigator.userAgent); })();
+  function show(c, file) {
+    const href = URL.createObjectURL(file), d = el('dialog', 'print', `<img alt=""><p>Press and hold the picture to save it.</p><div class="row"><a class="btn ball">Save it</a><button class="btn" type="button">Close</button></div>`), a = $('a', d); $('img', d).src = c.toDataURL('image/jpeg', .93); $('img', d).alt = `Staff badge of ${nm() || 'Good Dog'}`; a.href = href; a.download = file.name; a.file = file; document.body.append(d);
+    const shut = () => { d.close(); d.remove(); lock(false); URL.revokeObjectURL(href); $('#h-save').focus({ preventScroll: true }); }; $('button', d).addEventListener('click', shut); d.addEventListener('cancel', e => { e.preventDefault(); shut(); }); d.addEventListener('click', e => { if (e.target === d) shut(); }); d.showModal(); lock(true);
+  }
   $('#h-save').addEventListener('click', async e => {
     const b = e.currentTarget; if (b.disabled) return; b.disabled = true; try {
       const c = await print(), blob = await new Promise(r => c.toBlob(r, 'image/png')), file = new File([blob], `${nm().toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'dog'}-pawsome.png`, { type: 'image/png' });
-      if (touch && navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }).catch(x => { if (x.name !== 'AbortError') throw x; }); } else { const u = URL.createObjectURL(blob), a = el('a'); a.href = u; a.download = file.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 9e3); } say('Frame it.'); sound('ding');
+      let sent = false; if (touch && !boxed && navigator.canShare?.({ files: [file] })) try { await navigator.share({ files: [file] }); sent = true; } catch (x) { sent = x.name === 'AbortError'; }
+      if (!sent && boxed) show(c, file); else if (!sent) { const u = URL.createObjectURL(blob), a = el('a'); a.href = u; a.download = file.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 9e3); } say('Frame it.'); sound('ding');
     } catch (x) { console.warn('badge', x); say('The printer ate it. Try again.'); badge.classList.remove('flat'); } b.disabled = false;
   });
 
