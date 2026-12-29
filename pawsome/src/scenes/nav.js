@@ -11,7 +11,7 @@ export function nav() {
   for (const it of list) { it.a = el('li', '', it.i ? `<a href="#${it.id}">${it.name}</a>` : ''); L.append(it.a); }
 
   const measure = () => {
-    offs = list.map(it => it.s.getBoundingClientRect().top + scrollY); const wide = innerWidth > 1100, l = $('.logo', bar).getBoundingClientRect(), r = $(wide ? '#sound' : '#burger').getBoundingClientRect(); ax = l.right + (wide ? 34 : 12); bx = r.left - (wide ? 24 : 4); w = bx - ax; k = Math.min(2, devicePixelRatio || 1);
+    offs = list.map(it => it.s.getBoundingClientRect().top + scrollY); const wide = innerWidth > 1160, l = $('.logo', bar).getBoundingClientRect(), r = $(wide ? '#sound' : '#burger').getBoundingClientRect(); ax = l.right + (wide ? 34 : 12); bx = r.left - (wide ? 24 : 4); w = bx - ax; k = Math.min(2, devicePixelRatio || 1);
     cv.width = innerWidth * k; cv.height = 130 * k; cv.style.width = innerWidth + 'px'; cv.style.height = '130px'; tw = tag.offsetWidth; list.forEach(it => { it.a.style.left = at(it.i) + 'px'; }); last = '';
   };
   // the tag may not leave the leash, so the stops keep half a tag away from both ends

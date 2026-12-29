@@ -63,7 +63,7 @@ export function record() {
   /* ---------- where everything stands ---------- */
   function layout(W, H) {
     const small = W <= 820 || W < H, a = small ? Math.min(W * .545, H * .282) : Math.min(H * .455, W * .285), cy = small ? H * .582 : H * .585, cx = small ? W / 2 : W * .700; Object.assign(L, { W, H, small, a, cx, cy, F: a * D }); const top = cy - a * .90, x0 = parseFloat(getComputedStyle($('#re-crate')).left);
-    L.wx = x0; L.ww = small ? W - x0 * 2 : W * .40; L.rh = small ? clamp((top - 150 + 46) / 2, 40, 128) : clamp(H * .155, 70, 170); L.wy = small ? 146 : H - 232 - L.rh * 2.3; title(); note.hidden = H < 660;
+    L.wx = x0; L.ww = small ? W - x0 * 2 : Math.min(W * .40, cx - a - x0 - 22); L.rh = small ? clamp((top - 145) / 2, 40, 128) : clamp(H * .155, 70, 170); L.wy = small ? 146 : H - 232 - L.rh * 2.3; title(); note.hidden = H < 660;
     hint.style.left = cx + 'px'; hint.style.top = Math.min(proj(0, 0, .93)[1], small ? H - 200 : H) + 'px'; hint.style.transform = 'translate(-50%,-50%)';
   }
   /** the name of the song, as big as the space allows: letters rise out of their own baseline */
