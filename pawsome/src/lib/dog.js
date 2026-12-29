@@ -24,7 +24,7 @@ const FS = `
 in vec2 v; in vec2 v_p; in float v_l; out vec4 o;
 uniform sampler2D u_tex; uniform sampler2D u_rip; uniform float u_ripped; uniform vec3 u_open; uniform vec4 u_eye[2]; uniform vec4 u_look; uniform vec4 u_lids; uniform vec2 u_blink; uniform vec4 u_flat; uniform float u_soft; uniform float u_a; uniform vec4 u_wash; uniform vec4 u_fade; uniform float u_light; uniform float u_cut;
 void main(){
-  float f=u_fade.z>0.?1.-smoothstep(u_fade.x,u_fade.y,v.y):1.;
+  float f=1.; if(u_fade.z>0.){ f=1.-smoothstep(u_fade.x,u_fade.y,v.y); if(u_fade.w>0.) f=1.-f; }
   if(u_flat.a>0.){ float a=0.; for(int i=0;i<8;i++){ float h=float(i)*2.399; vec2 q=v+vec2(cos(h),sin(h)*1.2)*.0072*exp2(u_soft*.5)*sqrt(float(i)+.5)*.42,e=min(q,vec2(1.-q.x,1.-q.y+u_cut)); a+=texture(u_tex,q,u_soft-1.4).a*smoothstep(-.012,.004,min(e.x,e.y)); } a*=.125; o=vec4(u_flat.rgb,1.)*a*u_flat.a*u_a*f; return; }
   vec4 c=texture(u_tex,v); vec2 rim=min(v,vec2(1.-v.x,1.-v.y+u_cut)); c*=smoothstep(-.003,.002,min(rim.x,rim.y));
   for(int i=0;i<2;i++){
@@ -102,7 +102,7 @@ export class Dog {
     this.pr.use({
       u_tex: this.tex, u_rip: this.mask || this.tex, u_ripped: this.mask ? 1 : 0, u_open: [0, 1, 2].map(k => { const r = s.rip?.[k]; return !r ? 0 : r.lazy ? smooth(.03, .11, Math.abs(this.j[r.j[0]].a)) : 1; }), u_j: this.J, u_t: this.T, u_asp: this.asp, u_turn: [this.turn[0], this.turn[1], Math.max(0, this.names.indexOf(s.turn || 'head'))], u_m: m, u_breath: [b[0], b[1], b[2], this.breath],
       u_eye: [...(e[0] || [0, 0, 0, 0]), ...(e[1] || [0, 0, 0, 0])], u_look: [g[0] * G[0], g[1] * G[1], g[0] * G[0], g[1] * G[1]], u_blink: [clamp(this.blink[0] + this.lid), clamp(this.blink[1] + this.lid)],
-      u_lids: s.lids || [0, -1.45, 0, -1.45], u_flat: o.flat || [0, 0, 0, 0], u_soft: o.soft || 0, u_a: o.a ?? 1, u_wash: o.wash || [0, 0, 0, 0], u_fade: o.fade ? [...o.fade, 1, 0] : [0, 0, 0, 0], u_light: o.light ?? 1, u_cut: s.cut ? 1 : 0,
+      u_lids: s.lids || [0, -1.45, 0, -1.45], u_flat: o.flat || [0, 0, 0, 0], u_soft: o.soft || 0, u_a: o.a ?? 1, u_wash: o.wash || [0, 0, 0, 0], u_fade: o.fade ? [o.fade[0], o.fade[1], 1, o.fade[2] || 0] : [0, 0, 0, 0], u_light: o.light ?? 1, u_cut: s.cut ? 1 : 0,
     });
     this.geo.draw();
   }

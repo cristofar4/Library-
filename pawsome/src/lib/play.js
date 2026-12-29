@@ -6,10 +6,12 @@ export const store = { get: (k, d) => { try { return JSON.parse(localStorage.get
 
 /* ---------- sound: off until asked for ---------- */
 let ac, out, noise; export let loud = false;
-export function setSound(on) {
+/** the running audio, for scenes that make music */
+export const audio = () => ac && { ac, out, noise };
+export function setSound(on, quiet) {
   loud = on; bus.emit('sound', on); if (!on) { ac?.suspend(); return; }
   if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createDynamicsCompressor(); const g = ac.createGain(); g.gain.value = .7; out.connect(g).connect(ac.destination); noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-  ac.resume(); sound('bark');
+  ac.resume(); if (!quiet) sound('bark');
 }
 const env = (t, a, d, v) => { const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); g.connect(out); return g; };
 const tone = (t, type, f0, f1, d, v, a = .005) => { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); o.connect(env(t, a, d, v)); o.start(t); o.stop(t + d + a + .05); return o; };
@@ -27,6 +29,8 @@ const S = {
   boing: t => { tone(t, 'sine', 190, 520, .20, .16); tone(t + .1, 'sine', 520, 330, .22, .08); }, pop: t => tone(t, 'sine', 320, 900, .07, .22), click: t => { tone(t, 'triangle', 1500, 600, .035, .22, .001); hiss(t, 2600, 1400, 4, .03, .2, .001); }, tock: t => { tone(t, 'triangle', 520, 300, .06, .3, .001); hiss(t, 1300, 700, 3, .04, .24, .001); },
   crunch: t => { for (let i = 0; i < 5; i++) hiss(t + i * .055 + rand(.02), rand(1400, 3600), 700, 2, .035, .32, .002); }, squeak: t => { for (const i of [0, 1]) { const o = tone(t + i * .14, 'square', i ? 1500 : 1050, i ? 980 : 1720, .10, .05); o.detune.value = 20; } }, whoosh: t => hiss(t, 300, 1700, 1.2, .5, .22, .2),
   flap: t => { for (let i = 0; i < 6; i++) hiss(t + i * .085, 900, 260, 1.6, .045, i % 2 ? .22 : .32, .004); }, ding: t => { tone(t, 'sine', 1320, 1318, .7, .12, .002); tone(t + .09, 'sine', 1760, 1758, .9, .10, .002); }, paper: t => { hiss(t, 3800, 5200, 1.4, .09, .14); hiss(t + .1, 3000, 4200, 1.4, .07, .10); }, snore: t => hiss(t, 180, 90, 5, .9, .5, .35), step: t => hiss(t, 500, 240, 2, .04, .14, .002), stamp: t => { tone(t, 'sine', 160, 60, .12, .6, .002); hiss(t, 900, 300, 1, .06, .3, .002); },
+  puff: t => hiss(t, 900, 260, .9, .34, .16, .05), sniff: t => { for (let i = 0; i < 4; i++) { hiss(t + i * .19, 1300, 2700, 2.2, .07, .20, .03); hiss(t + i * .19 + .1, 1500, 800, 2, .05, .09, .02); } }, spray: t => { tone(t, 'triangle', 1900, 900, .03, .10, .001); hiss(t + .01, 7200, 4200, .8, .42, .30, .012); hiss(t + .02, 3200, 2100, 1.4, .26, .12, .01); },
+  sneeze: t => { hiss(t, 900, 2600, 1.6, .22, .16, .16); tone(t + .1, 'sawtooth', 260, 420, .12, .05, .05); hiss(t + .46, 5200, 900, .7, .30, .55, .004); woof(t + .455, 430, .4); }, scratch: (t, v = 1) => { const f = 700 + 900 * v; hiss(t, f, f * (v > .5 ? 1.7 : .6), 3.2, .08, .16, .008); },
 };
 let lastS = {}; export const sound = (n, ...a) => { if (!loud || !ac || document.hidden) return; const now = ac.currentTime; if (now - (lastS[n] || -9) < .05) return; lastS[n] = now; S[n]?.(now + .005, ...a); };
 export const buzz = ms => { try { navigator.vibrate?.(ms); } catch { /* not allowed */ } };

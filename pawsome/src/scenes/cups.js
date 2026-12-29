@@ -2,6 +2,7 @@
 // a real dog under the cream of each, and a barista who has never spelled a name right.
 import { $, $$, Spring, Stage, calm, clamp, damp, ease, el, lerp, onSize, pick, pointer, rand, smooth, touch, tween, wait } from '../lib/core.js';
 import { Dog } from '../lib/dog.js';
+import { fit } from '../lib/fit.js';
 import { geometry, image, place, program, texture } from '../lib/gl.js';
 import { pipe } from '../lib/pipe.js';
 import { keep } from '../lib/keep.js';
@@ -50,16 +51,10 @@ export function coffee() {
   /* ---------- the posters behind ---------- */
   function poster(i, from) {
     const c = one(i), d = el('div', 'cu-bg'), W = el('div', 'cu-word'); d.style.cssText = `--bg:${c.bg};--glow:${c.glow};--word:${c.word};--x:${L.cx}px;--y:${L.cy}px;--wy:${L.wy}px;--rh:${L.rh}px;--gap:${L.gap}px`; d.append(W); bgs.append(d); d.dataset.i = i;
-    for (const row of L.small ? c.rows : [c.rows.join('')]) { const r = el('div'); W.append(r); lay(r, row); } const ls = $$('i', d);
+    for (const row of L.small ? c.rows : [c.rows.join('')]) { const r = el('div'); W.append(r); fit(r, row, L); } const ls = $$('i', d);
     if (from == null || calm) { [...bgs.children].forEach(x => x !== d && x.remove()); return; }
     d.animate([{ clipPath: `circle(0px at ${L.cx}px ${L.cy}px)` }, { clipPath: `circle(${Math.hypot(L.w, L.h)}px at ${L.cx}px ${L.cy}px)` }], { duration: 760, easing: 'cubic-bezier(.45,0,.2,1)' }).finished.then(() => { while (bgs.firstChild && bgs.firstChild !== d) bgs.firstChild.remove(); }).catch(() => {});
     ls.forEach((l, k) => { const to = l.style.transform; l.animate([{ transform: `translateY(${from > 0 ? 105 : -105}%) ${to}` }, { transform: to }], { duration: 720, delay: 60 + 34 * k, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }); });
-  }
-  // letters of one row, all the same height, stretched until they fill the width
-  function lay(row, word) {
-    const fs = L.rh / .716, W = L.w - L.edge * 2, air = L.rh * .045, probe = s => { row.innerHTML = ''; const e = [...word].map(l => { const i = el('i', '', l); i.style.fontSize = fs + 'px'; i.style.fontStretch = s + '%'; row.append(i); return i; }); return [e, e.reduce((a, i) => a + i.offsetWidth, 0)]; };
-    const need = W - air * (word.length - 1), [, a] = probe(25), [, b] = probe(151); let s = clamp(25 + (need - a) / Math.max(1, b - a) * 126, 25, 151), [e, w] = probe(s); if (Math.abs(w - need) > 6 && s > 25 && s < 151) { s = clamp(s + (need - w) / Math.max(1, b - a) * 126, 25, 151); [e, w] = probe(s); }
-    let X = L.edge; const k = clamp(need / w, .4, 1.7); for (const i of e) { const q = i.offsetWidth; i.style.transform = `translate(${X}px,0) scaleX(${k})`; X += q * k + air; }
   }
   onSize(() => {
     const w = box.clientWidth, h = box.clientHeight, small = w <= 820; if (!w) return; const tight = small && h < 700; Object.assign(L, { w, h, small, edge: small ? 10 : w * .025 });
