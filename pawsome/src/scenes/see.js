@@ -25,16 +25,16 @@ void main(){
 }`;
 // the same picture through two pairs of eyes
 const EYES = `
-in vec2 v; out vec4 o; uniform sampler2D u_s; uniform vec2 u_box; uniform vec3 u_x; uniform float u_n; uniform float u_t; uniform float u_soft; uniform float u_top; uniform float u_deep; uniform float u_line;
+in vec2 v; out vec4 o; uniform sampler2D u_s; uniform vec2 u_box; uniform vec3 u_x; uniform float u_n; uniform float u_t; uniform float u_soft; uniform float u_top; uniform float u_deep; uniform float u_line; uniform float u_lt;
 ${NOISE}
 vec3 two(vec3 c){ float y=dot(c,vec3(.29275,.70725,0.)); return max(vec3(y,y,c.b+.02234*(c.g-c.r)),0.); }
 void main(){
-  vec2 p=vec2(v.x,1.-v.y)*u_box; float g=(p.y-u_x.z)/(u_box.y*.24),X=mix(u_x.x,u_x.y,exp(-g*g)),d=p.x-X; vec2 q=v; q.x+=u_line*sign(d)*exp(-abs(d)/7.)*4./u_box.x;
+  vec2 p=vec2(v.x,1.-v.y)*u_box; float g=(p.y-u_x.z)/(u_box.y*.24),X=mix(u_x.x,u_x.y,exp(-g*g)),d=p.x-X; float lk=u_line*smoothstep(u_lt-6.,u_lt+54.,p.y); vec2 q=v; q.x+=lk*sign(d)*exp(-abs(d)/7.)*4./u_box.x;
   vec3 a=texture(u_s,q).rgb,b=vec3(0.); float w=0.,R=u_soft*(1.+1.4*u_n); for(int i=0;i<14;i++){ float t=float(i)*2.39996,r=sqrt((float(i)+.5)/14.),k=1.-.55*r; b+=texture(u_s,q+vec2(cos(t),sin(t))*r*R/u_box).rgb*k; w+=k; } b=two(b/w);
   // night: rods do the work, colour goes, he keeps more light than you do
   float n1=(hash(gl_FragCoord.xy+fract(u_t)*71.)-.5),la=dot(a,vec3(.10,.55,.35)),lb=dot(b,vec3(.20,.50,.30)); a=mix(a,vec3(.60,.74,1.)*la*.016*(1.+n1*1.1),u_n); b=mix(b,mix(vec3(.80,.92,.92)*lb,b,.30)*.105*(1.+n1*.34),u_n);
   float side=smoothstep(-.7,.7,d); vec3 c=mix(a,b,side); c*=mix(mix(u_deep,.55,u_n),1.,smoothstep(0.,u_top,p.y+u_top*.05)); c=pow(max(c,0.),vec3(1./2.2)); c+=n1*.012;
-  float ln=u_line*(1.-smoothstep(.55,1.45,abs(d))); c=mix(c*(1.-u_line*.30*exp(-abs(d)/5.)),vec3(.953,.945,.925),ln); o=vec4(c,1.);
+  float ln=lk*(1.-smoothstep(.55,1.45,abs(d))); c=mix(c*(1.-lk*.30*exp(-abs(d)/5.)),vec3(.953,.945,.925),ln); o=vec4(c,1.);
 }`;
 
 const BALL = { red: [208, 36, 43], orange: [240, 122, 36], yellow: [220, 234, 62], blue: [37, 99, 224], purple: [122, 69, 196] };
@@ -53,6 +53,7 @@ export function de00([L1, a1, b1], [L2, a2, b2]) {
 
 export function see() {
   const sec = $('#vision'), grip = $('#see-h'), hand = $('#see-b'), card = $('#see-c'), you = $('#see-you'), him = $('#see-him'), verdict = $('#see-v'), file = $('#see-f'), small = matchMedia('(max-width: 820px)').matches;
+  const txt = $('.see-t'), textEnd = () => txt.offsetTop + txt.offsetHeight;
   const line = new Spring(1.06, 150, 17), ends = new Spring(1.06, 46, 8); let W = 1, H = 1, on = false, touched = false, t0 = 0, mode = 'lawn', dark = 0, darkTo = 0, name = 'red', col = lin(BALL.red), colTo = col, lawn = [.263, .341, .024], tex = {}, asp = {}, im = 'lawn', shown = '', eye = null, blink = 0, own = null, swap = 0;
   // the ball lives on the ground: x to the right, z away from you, y up. One unit is the height of your eyes above the grass.
   const R = .2, YH = .345, b = { x: 0, z: 3.1, y: 0, vx: 0, vz: 0, vy: 0, held: false, q: [1, 0, 0, 0, 1, 0, 0, 0, 1] }; let cv = [0, 0, 1, 1], IH = 1, OY = 0, near = 2, wall = null;
@@ -85,7 +86,7 @@ export function see() {
       if (!this.t) return; if (on && !touched && !calm) { t0 += dt; line.to = .5 + Math.sin(t0 * .9) * .085 * smooth(1.2, 3, t0); } line.step(dt); ends.to = line.x; ends.step(dt); if (calm) ends.set(line.x); dark = damp(dark, darkTo, 3.2, dt); col = col.map((v, i) => damp(v, colTo[i], 9, dt)); roll(dt); blink -= dt; if (blink < -.16) blink = rand(1.6, 5.2);
       const x = line.x * W, ex = ends.x * W, r = rad(b.z), gy = ground(b.z), px = sx(b.x, b.z), py = gy - r * .92 - b.y * IH / b.z, lift = b.y / R; eye = small ? [W * .80, OY + IH * .349] : [OX(.735), OY + IH * .325]; const ew = dark > .5 && im === 'lawn' && blink > 0 ? Math.max(1.5, IH * .0024) : 0;
       this.t.bind(); gl.disable(gl.BLEND); this.a.use({ u_im: tex[im], u_cv: cv, u_box: [W, H], u_b: [px, py, r, im === 'lawn' ? 1 : 0], u_sh: [px + r * .15, gy + r * .02, r * (1.05 + lift * .5), im === 'lawn' ? .86 / (1 + lift * 1.6) : 0], u_q: b.q, u_col: col, u_eye: [eye[0], eye[1], ew] }); this.quad.draw();
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.c.width, this.c.height); this.b.use({ u_s: this.t.tex, u_box: [W, H], u_x: [ex, x, grip.offsetTop], u_n: dark, u_t: t % 10, u_soft: 2.2, u_top: H * (mode === 'market' ? .56 : .44), u_deep: mode === 'market' ? .07 : mode === 'own' ? .5 : .2, u_line: 1 }); this.quad.draw(); gl.enable(gl.BLEND);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.c.width, this.c.height); this.b.use({ u_s: this.t.tex, u_box: [W, H], u_x: [ex, x, grip.offsetTop], u_n: dark, u_t: t % 10, u_soft: 2.2, u_top: H * (mode === 'market' ? .56 : .44), u_deep: mode === 'market' ? .07 : mode === 'own' ? .5 : .2, u_line: 1, u_lt: small && mode !== 'own' ? textEnd() : -99 }); this.quad.draw(); gl.enable(gl.BLEND);
       grip.style.transform = `translate(${x.toFixed(1)}px,0) translate(-50%,-50%)`; if (mode === 'lawn') { hand.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px) translate(-50%,-50%)`; hand.style.width = hand.style.height = (r * 2.3).toFixed(0) + 'px'; }
       const X = lerp(ex, x, Math.exp(-(((you.offsetTop + 14 - grip.offsetTop) / (H * .24)) ** 2))); you.style.transform = `translate(${(X - 14).toFixed(1)}px,0) translate(-100%,0)`; him.style.transform = `translate(${(X + 14).toFixed(1)}px,0)`; you.style.opacity = smooth(44, 86, X); him.style.opacity = smooth(80, 124, W - X); const pc = Math.round(clamp(line.to) * 100); if (grip.getAttribute('aria-valuenow') != pc) grip.setAttribute('aria-valuenow', pc);
     },

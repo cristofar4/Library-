@@ -34,7 +34,7 @@ export function chat() {
   // the visitor writes: moods and facts come from the dogs' own brain at once, everything else is worth thinking about
   function send(text) {
     text = text.trim().slice(0, 240); if (!text) return ''; call?.abort(); call = null; clear(); add('you', text); inp.value = ''; buzz(8); used(text); const r = reply(text, guest); if (r.mood) setTimeout(() => feel(r.mood), 380);
-    if (mind.on && !r.mood && !/^(care|food|sum|time|day|mine|link|marks|dots)$/.test(r.kind)) live(r.lines); else push(r.lines, r.mood === 'mad'); return r.mood || r.kind;
+    if (mind.on && !r.mood && !/^(care|eat|sum|time|day|mine|link|marks|dots)$/.test(r.kind)) live(r.lines); else push(r.lines, r.mood === 'mad'); return r.mood || r.kind;
   }
   async function live(local) {
     const me = call = new AbortController(), pool = [...new Set([local[0][0], 'doug', 'pickles', 'olive', 'tank'].filter(Boolean))]; let got = 0, turn = 0; waiting = 1; const show = () => { if (call !== me || got) return; if (busy) { setTimeout(show, 150); return; } typing(pool[turn++ % pool.length]); }; show();

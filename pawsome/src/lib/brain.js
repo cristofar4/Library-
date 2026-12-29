@@ -22,7 +22,7 @@ export const flip = s => s.split(/\s+/).map(w => FLIP[w.toLowerCase().replace(/�
 const singular = q => q.replace(/(ies|es|s)$/, m => (m === 'ies' ? 'y' : ''));
 export function food(q) {
   q = norm(q).replace(/^(a|an|some|the|raw|cooked|plain|my|your|little|bit of|piece of|of)\s+/g, ''); if (q.length < 3) return null; const all = f => [norm(f.n), ...f.a.map(norm)];
-  return foods.find(f => all(f).some(n => n === q || n === singular(q))) || foods.find(f => all(f).some(n => n.length > 3 && new RegExp(`\\b${n}\\b`).test(q))) || null;
+  return foods.find(f => all(f).some(n => n === q || n === singular(q))) || foods.flatMap(f => all(f).filter(n => n.length > 3 && new RegExp(`\\b${n}\\b`).test(q)).map(n => [n.length, f])).sort((a, b) => b[0] - a[0])[0]?.[1] || null; // the longest name wins: fried rice is not plain rice
 }
 function sum(text) {
   const s = text.toLowerCase().replace(/\bplus\b/g, '+').replace(/\bminus\b/g, '-').replace(/\b(times|multiplied by)\b/g, '*').replace(/\b(divided by|over)\b/g, '/').replace(/[×x](?=\s*[\d(])/g, '*').replace(/÷/g, '/').replace(/,(?=\d{3})/g, ''), m = s.match(/[-(]?\s*\d[\d.\s()+\-*/%^]*[\d)]/);
@@ -56,9 +56,11 @@ export function reply(text, ctx = {}, now = new Date()) {
   // food
   if (!out && !(q && /\w\s+or\s+\w/.test(low) && !/\b(safe|poison|toxic)\b/.test(low))) {
     const eat = low.match(/\b(?:eat|eating|have|drink|give|feed|taste|chew|share)\b\s*(?:him|her|my dog|the dog|a dog|dogs?|you|them|us)?\s*(?:a|an|some|the|any)?\s*([a-z' -]{3,40})/), may = low.match(/\bis\s+(?:a |an |the )?([a-z' -]{3,30}?)\s+(?:safe|ok|okay|bad|good|poison\w*|toxic|dangerous|healthy)\b/), asks = /\b(can|could|may|should|is it|allowed|safe|bad for|good for|poison|toxic)\b/.test(low), known = food(eat?.[1] || may?.[1] || (low.split(' ').length < 3 ? low : '')) || (asks && food(low));
-    if (known && (asks || low.split(' ').length < 3)) { kind = 'food'; const no = known.v === 0; out = [['olive', `${known.n}: ${WORD[known.v].toLowerCase()} ${known.t}`]]; if (known.vet) out.push(['doug', 'And if it’s already gone down: call a vet. Now, not after the match.']); else out.push(no ? ['biscuit', 'i was asking for a friend'] : known.v === 1 ? ['miso', 'SO THAT’S A YES'] : ['cloud', 'olive always gets the fun job']); }
-    else if (eat && asks && /\b(eat|eating|feed|taste|chew)\b/.test(low) && x) { kind = 'food'; const f = thing(eat[1]) || x; out = [['olive', `${up(f)}? It isn’t in my book. Ask a vet before you share it.`], ['biscuit', 'put it in the book. with a photo of me']]; x = f; }
+    if (known && (asks || low.split(' ').length < 3)) { kind = 'eat'; const no = known.v === 0; out = [['olive', `${known.n}: ${WORD[known.v].toLowerCase()} ${known.t}`]]; if (known.vet) out.push(['doug', 'And if it’s already gone down: call a vet. Now, not after the match.']); else out.push(no ? ['biscuit', 'i was asking for a friend'] : known.v === 1 ? ['miso', 'SO THAT’S A YES'] : ['cloud', 'olive always gets the fun job']); }
+    else if (eat && asks && /\b(eat|eating|feed|taste|chew)\b/.test(low) && x) { kind = 'eat'; const f = thing(eat[1]) || x; out = [['olive', `${up(f)}? It isn’t in my book. Ask a vet before you share it.`], ['biscuit', 'put it in the book. with a photo of me']]; x = f; }
   }
+  // something he should not have had, already gone: no jokes
+  if (/\b(ate|eaten|swallowed|chewed|licked|drank|stole|finished)\b/.test(low) && !/^(i|we)\b|\bi (ate|drank|finished)\b/.test(low)) { const f = food(low); if (f && (f.vet || f.v === 0)) return { lines: [['olive', `${f.n}: never. ${f.t}`], ['olive', 'Call your vet now and tell them how much and when. Don’t wait to see if he’s fine.'], ['doug', 'Go. We’ll be here.']], mood: '', kind: 'care' }; }
   // sums, clocks
   if (!out) { const s = sum(text); if (s != null) out = speak(from('sum', odd.sum), { x: s }); }
   if (!out && /\bwhat('?s| is)?\s*(the\s*)?time\b|\btime is it\b/.test(low)) out = speak(from('time', odd.time), { x: now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) });
@@ -66,6 +68,7 @@ export function reply(text, ctx = {}, now = new Date()) {
   if (!out && /^[$€£₦]?\d+([.,:]\d+)*[%km]?$/.test(bare)) out = speak(from('number', odd.number), { x: bare });
   // words we know
   if (!out) { const t = tiny.findIndex(([re]) => re.test(bare)); if (t >= 0) out = speak(from('tiny' + t, tiny[t][1])); }
+  if (!out && !rule(big)) { const f = low.split(' ').length > 2 && !/\b(colou?r|laptop|phone|music|series)\b/.test(low) && food(low); if (f) { kind = 'meal'; x = f.n; const n = f.n.toLowerCase(); out = speak(from('meal', [[['biscuit', `${n}? are you going to finish that`], ['olive', `For dogs: ${WORD[f.v].toLowerCase()} ${f.t}`]], [['olive', `${f.n}, for dogs: ${WORD[f.v].toLowerCase()} ${f.t}`], ['biscuit', f.v > 1 ? `i heard yes. i always hear yes` : `i only wanted to hold the ${n}`]], [['doug', `You had to say ${n}. Now look at him.`], ['biscuit', 'im fine. im just standing here. next to you'], ['olive', `${up(WORD[f.v].toLowerCase())} ${f.t}`]]])); } }
   if (!out) { const r = rule(big) || rule(talk, 1); if (r) out = speak(r, { X: up(/^(naija|sport|dogs)$/.test(kind) ? extra.hit.replace(/^\w/, c => c.toUpperCase()) : x || extra.hit) }); }
   if (!out && EMO.test(text)) out = speak(from(/\ud83d\udd25/.test(text) ? 'fire' : /[\ud83d][\udc36\udc15\udc29\udc3e]|\ud83e\uddae/.test(text) ? 'dogface' : 'emoji', odd[/\ud83d\udd25/.test(text) ? 'fire' : /[\ud83d][\udc36\udc15\udc29\udc3e]|\ud83e\uddae/.test(text) ? 'dogface' : 'emoji']));
   if (!out && mash(text)) out = speak(from('mash', odd.mash));

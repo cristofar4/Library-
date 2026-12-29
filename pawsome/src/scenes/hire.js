@@ -6,7 +6,7 @@ import { bars, foil, lid, poster, strap } from '../lib/office.js';
 import { Plane } from '../lib/plane.js';
 import { snap } from '../lib/snap.js';
 import { keep } from '../lib/keep.js';
-import { bus, buzz, crumbs, sound, treat } from '../lib/play.js';
+import { bus, buzz, sound } from '../lib/play.js';
 import { skills, weak } from '../data/jobs.js';
 const { PI, sin, cos, atan2, hypot, abs, min, max, sqrt } = Math, SIM = 1 / 120, ROPE = 13;
 
@@ -39,7 +39,7 @@ function course(p, a, box, c, r, sp) {
 export function hire() {
   const box = $('#jobs'), form = $('#h-form'), sun = $('#sun'), big = $$('#h-big i'), sayB = $('#h-say'), grab = $('#h-grab'), badge = $('#badge'), bd = $('#bd'), name = $('#f-name'), pad = $('#f-sign'), P = new Plane(), hank = new Dog('hank'), nood = new Dog('leap');
   $$('#h-yes i').forEach((e, i) => e.style.setProperty('--i', i)); foil($('#bd-foil')); document.fonts?.ready.then(() => foil($('#bd-foil')));
-  let st = 'form', G = null, gl = null, tex = null, back = [1, .55, .2], seenOnce = false, tries = 0, photo = null, pick2 = null;
+  let st = 'form', G = null, gl = null, tex = null, back = [.949, .647, .255], seenOnce = false, tries = 0, photo = null, pick2 = null;
   const L = { d: 0, cx: 0, cy: 0, W: 0, H: 0, home: [0, 0], s0: 0, s1: 0, hank: [0, 0, 0], lap: [0, 0, 0, 0], letters: [] };
 
   /* ---------- where things are ---------- */
@@ -63,8 +63,8 @@ export function hire() {
   const setPhoto = f => { if (!f || !/^image\//.test(f.type)) return; const u = URL.createObjectURL(f), i = new Image(); i.onload = () => { if (photo) URL.revokeObjectURL(photo); photo = u; $('#f-img').src = $('#bd-img').src = u; $('#f-img').hidden = false; $('#f-pt').hidden = true; sound('click'); say('That is a good-looking dog.'); }; i.onerror = () => { URL.revokeObjectURL(u); say('That is not a photo of a dog.'); }; i.src = u; };
   $('#f-file').addEventListener('change', e => setPhoto(e.target.files[0])); $('#h-file2').addEventListener('change', e => { setPhoto(e.target.files[0]); e.target.value = ''; });
   // the signature
-  const g = pad.getContext('2d'); let ink = 0, pen = null; const wipe = () => { const k = min(2, devicePixelRatio || 1); pad.width = pad.offsetWidth * k; pad.height = pad.offsetHeight * k; g.setTransform(k, 0, 0, k, 0, 0); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#1b2f8f'; ink = 0; $('#f-wipe').hidden = true; }; onSize(() => { if (!ink) wipe(); });
-  pad.addEventListener('pointerdown', e => { pad.setPointerCapture(e.pointerId); const [x, y] = [e.offsetX, e.offsetY]; pen = { x, y, mx: x, my: y, w: 2.6 }; g.beginPath(); g.fillStyle = '#1b2f8f'; g.arc(x, y, 1.5, 0, 7); g.fill(); if (!ink) say('Take your time.'); ink++; $('#f-wipe').hidden = false; });
+  const g = pad.getContext('2d'); let ink = 0, pen = null; const wipe = () => { const k = min(2, devicePixelRatio || 1); pad.width = pad.offsetWidth * k; pad.height = pad.offsetHeight * k; g.setTransform(k, 0, 0, k, 0, 0); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#0a0b0d'; ink = 0; $('#f-wipe').hidden = true; }; onSize(() => { if (!ink) wipe(); });
+  pad.addEventListener('pointerdown', e => { pad.setPointerCapture(e.pointerId); const [x, y] = [e.offsetX, e.offsetY]; pen = { x, y, mx: x, my: y, w: 2.6 }; g.beginPath(); g.fillStyle = '#0a0b0d'; g.arc(x, y, 1.5, 0, 7); g.fill(); if (!ink) say('Take your time.'); ink++; $('#f-wipe').hidden = false; });
   pad.addEventListener('pointermove', e => { if (!pen) return; for (const q of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) { const r = pad.getBoundingClientRect(), x = q.clientX - r.left, y = q.clientY - r.top, d = hypot(x - pen.x, y - pen.y); if (d < 1) continue; const mx = (x + pen.x) / 2, my = (y + pen.y) / 2; pen.w = lerp(pen.w, clamp(3.7 - d * .13, 1.3, 3.5), .3); g.lineWidth = pen.w; g.beginPath(); g.moveTo(pen.mx, pen.my); g.quadraticCurveTo(pen.x, pen.y, mx, my); g.stroke(); Object.assign(pen, { x, y, mx, my }); ink += d; } });
   for (const n of ['pointerup', 'pointercancel']) pad.addEventListener(n, () => { if (!pen) return; pen = null; if (ink > 60) say(pick(['Beautiful. What does it say?', 'I have seen worse. From a cat.', 'That is my signature now.'])); });
   $('#f-wipe').addEventListener('click', () => { wipe(); say('Second thoughts. Smart.'); });
@@ -85,7 +85,7 @@ export function hire() {
     const x1 = small ? L.W * .46 : L.home[0], y1 = small ? clamp(vy + 20, 380, L.H - 330) : clamp(vy, 320, L.H - 300), y0 = A.y, x0 = A.x; await tween(.42, k => { A.s = L.s0 * (1 + .05 * k); A.lift = .06 + .5 * k; A.head = rot * (1 - k); A.y = lerp(y0, y1, k * .35); A.pitch = -.22 * k; }, ease.io);
     say('Careful. That is a legal document.', 2.6); const cue = [.02, .13, .37, .48, .70, .82]; let n = 0; const y2 = A.y;
     await tween(2.5, (k, t) => { while (n < 6 && k > cue[n]) { sound('paper'); n++; buzz(6); } P.fold(k); const z = smooth(.3, 1, k); A.s = lerp(L.s0 * 1.05, L.s1, z); A.pitch = -.22 - .42 * sin(PI * smooth(0, 1, k)) - .1 * z; A.roll = .5 * sin(PI * smooth(.52, 1, k)) + .42 * z; A.head = .62 * smooth(.62, 1, k) - .10 * sin(PI * smooth(0, .6, k)); A.x = lerp(x0, x1, z); A.y = lerp(y2, y1, smooth(0, .8, k)); }, t => t < .5 ? 2 * t * t * .9 + .1 * t : 1 - (2 * (1 - t) * (1 - t) * .9 + .1 * (1 - t)));
-    L.wait = [A.x, A.y]; st = 'ready'; grab.hidden = false; grab.style.left = A.x + 'px'; grab.style.top = A.y + 'px'; grab.focus({ preventScroll: true }); idle = 0; say('Now throw it. Like you mean it.', 4);
+    L.wait = [A.x, A.y]; st = 'ready'; grab.hidden = false; grab.style.left = A.x + 'px'; grab.style.top = A.y + 'px'; grab.focus({ preventScroll: true }); idle = 0; say('I do not have all day.', 4);
   });
   let idle = 0, held = null; const at = e => { const r = box.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   grab.addEventListener('pointerdown', e => { if (st !== 'ready') return; grab.setPointerCapture(e.pointerId); const [x, y] = at(e); held = { x, y, x0: x, y0: y, t: clock.t }; hist = [[x, y, e.timeStamp]]; grab.classList.add('held'); sound('paper'); });
@@ -104,24 +104,24 @@ export function hire() {
   function hired() {
     st = 'hired'; const w = nm() || 'Good Dog', sk = skills[val('skill') || 'nap'], wk = weak[val('weak') || 'cheese']; say('Hired.', 2.4); ears = 1; $('#h-n').textContent = `${w}, you\u2019re hired.`; $('#h-p').innerHTML = `Nobody has ever failed this. As ${sk[1]} you start now: wait by the front door, then lose your mind.`;
     $('#bd-n').textContent = w; $('#bd-j').textContent = sk[1]; $('#bd-w').textContent = 'Start: now'; $('#bd-warn').innerHTML = wk[2]; $('#bd-bar path').setAttribute('d', bars(w)); if (!photo) $('#bd-img').src = './img/moved.webp';
-    const s = $('#bd-sign'), q = s.getContext('2d'); s.width = 292; s.height = 104; if (ink) q.drawImage(pad, 0, 0, pad.width, pad.height, 0, 0, 292, 292 * pad.height / pad.width); else { q.fillStyle = '#8a97b0'; q.font = '500 25px Text, system-ui, sans-serif'; q.fillText('(refused to sign)', 0, 76); }
-    const far = max(...[[0, 0], [L.W, 0], [0, L.H], [L.W, L.H]].map(([x, y]) => hypot(x - L.cx, y - L.cy))); sun.style.transform = `scale(${(far * 2 / L.d * 1.04).toFixed(2)})`; box.classList.add('hired', 'busy'); $('#h-b').hidden = false; sound('ding'); if (!calm) for (let i = 0; i < 5; i++) setTimeout(() => { sound('stamp'); buzz(10); lidA.v += 2.4; }, 700 + i * 85);
+    const s = $('#bd-sign'), q = s.getContext('2d'); s.width = 292; s.height = 104; if (ink) q.drawImage(pad, 0, 0, pad.width, pad.height, 0, 0, 292, 292 * pad.height / pad.width); else { q.fillStyle = '#8c887f'; q.font = '400 25px Sans, system-ui, sans-serif'; q.fillText('(refused to sign)', 0, 76); }
+    const far = max(...[[0, 0], [L.W, 0], [0, L.H], [L.W, L.H]].map(([x, y]) => hypot(x - L.cx, y - L.cy))); sun.style.transform = `scale(${(far * 2 / L.d * 1.04).toFixed(2)})`; box.classList.add('hired', 'busy'); setTimeout(() => { if (st === 'hired') box.dataset.glow = '#f2a541'; }, calm ? 0 : 420); $('#h-b').hidden = false; sound('ding'); if (!calm) setTimeout(() => { sound('stamp'); buzz(18); lidA.v += 3; }, 640);
     // short phones: once the badge hangs still, bring the buttons up
     setTimeout(() => { const lack = $('#h-more').getBoundingClientRect().bottom + 18 - view.h; if (st === 'hired' && lack > 4 && lack < 260) scrollToY(scrollY + lack); }, calm ? 60 : 2100);
-    setTimeout(() => { drop(); fit(); }, calm ? 0 : 620); $('#h-b').focus({ preventScroll: true }); setTimeout(() => { if (st === 'hired') say('Go on. Give it a swing.'); }, 4200); bus.emit('hired', { name: w, job: sk[1], weak: val('weak') });
+    setTimeout(() => { drop(); fit(); }, calm ? 0 : 620); $('#h-b').focus({ preventScroll: true }); setTimeout(() => { if (st === 'hired') say('Give it a swing. Turn it over.'); }, 4200); bus.emit('hired', { name: w, job: sk[1], weak: val('weak') });
   }
-  $('#h-more').addEventListener('click', async () => { if (st !== 'hired') return; st = 'form'; pullUp(); sun.style.transform = ''; box.classList.remove('hired', 'busy'); $('#h-b').hidden = true; form.reset(); wipe(); if (photo) { URL.revokeObjectURL(photo); photo = null; } $('#f-img').hidden = true; $('#f-pt').hidden = false; form.classList.remove('gone'); form.classList.add('back'); A.on = false; trail = 0; path = null; leap = null; say('Next.'); setTimeout(() => form.classList.remove('back'), 950); });
+  $('#h-more').addEventListener('click', async () => { if (st !== 'hired') return; st = 'form'; pullUp(); sun.style.transform = ''; box.classList.remove('hired', 'busy'); delete box.dataset.glow; $('#h-b').hidden = true; form.reset(); wipe(); if (photo) { URL.revokeObjectURL(photo); photo = null; } $('#f-img').hidden = true; $('#f-pt').hidden = false; form.classList.remove('gone'); form.classList.add('back'); A.on = false; trail = 0; path = null; leap = null; say('Next.'); setTimeout(() => form.classList.remove('back'), 950); });
   const print = async () => { badge.classList.add('flat'); const s = snap($('#bd-f'), 3, '#fff'); const pic = await s; badge.classList.remove('flat'); return poster(pic, strapPic); };
   $('#h-save').addEventListener('click', async e => {
     const b = e.currentTarget; if (b.disabled) return; b.disabled = true; try {
-      await keep(await print(), `${nm().toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'dog'}-pawsome.png`, `Staff badge of ${nm() || 'Good Dog'}`, b); say('Frame it.'); sound('ding');
-    } catch (x) { console.warn('badge', x); say('The printer ate it. Try again.'); badge.classList.remove('flat'); } b.disabled = false;
+      await keep(await print(), `${nm().toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'dog'}-pawsome.png`, `Staff pass of ${nm() || 'Good Dog'}`, b); say('Frame it.'); sound('ding');
+    } catch (x) { console.warn('pass', x); say('The printer ate it. Try again.'); badge.classList.remove('flat'); } b.disabled = false;
   });
 
   /* ---------- the badge: a rope, a weight, and a card that turns ---------- */
   const strapPic = strap(); document.fonts?.ready.then(() => { const n = strap(); strapPic.getContext('2d').drawImage(n, 0, 0); if (gl && G?.tx) { gl.deleteTexture(G.tx.strap); G.tx.strap = texture(gl, strapPic, { repeat: true }); } });
   const rope = []; let hang = false, up = 0, turn = new Spring(0, 60, 7.5), face = 0, hold = null; const D = { len: 0, x: 0, top: -60, bl: 0 };
-  function drop() { badge.hidden = false; measure(); const small = L.W <= 900; D.x = small ? L.W * .40 : L.home[0]; const y = small ? 176 : clamp(L.H * .5 - 232, 150, 260); D.len = (y - D.top) / (ROPE - 1); D.bl = badge.offsetHeight * .8; rope.length = 0; for (let i = 0; i < ROPE; i++) rope.push({ x: D.x + i * 4, y: D.top - i * 14, px: D.x + i * 4, py: D.top - i * 14 }); rope.push({ x: D.x + 48 + D.bl * .42, y: D.top - 180 + D.bl * .9, px: D.x + 48 + D.bl * .42, py: D.top - 180 + D.bl * .9 }); if (calm) rope.forEach((p, i) => { p.x = p.px = D.x; p.y = p.py = i < ROPE ? D.top + D.len * i : y + D.bl; }); hang = true; up = 0; face = 0; turn.set(calm ? 0 : -5); turn.to = 0; }
+  function drop() { badge.hidden = false; measure(); const small = L.W <= 900; D.x = small ? L.W * .40 : L.home[0]; const y = small ? 160 : clamp(L.H * .5 - 232, 150, 260); D.len = (y - D.top) / (ROPE - 1); D.bl = badge.offsetHeight * .8; rope.length = 0; for (let i = 0; i < ROPE; i++) rope.push({ x: D.x + i * 4, y: D.top - i * 14, px: D.x + i * 4, py: D.top - i * 14 }); rope.push({ x: D.x + 48 + D.bl * .42, y: D.top - 180 + D.bl * .9, px: D.x + 48 + D.bl * .42, py: D.top - 180 + D.bl * .9 }); if (calm) rope.forEach((p, i) => { p.x = p.px = D.x; p.y = p.py = i < ROPE ? D.top + D.len * i : y + D.bl; }); hang = true; up = 0; face = 0; turn.set(calm ? 0 : -5); turn.to = 0; }
   function pullUp() { if (!hang) return; tween(.5, k => { up = k * 900; }, ease.in).then(() => { hang = false; badge.hidden = true; }); }
   badge.addEventListener('pointerdown', e => { const [x, y] = at(e), c = rope[ROPE - 1], f = rope[ROPE]; if (!f) return; badge.setPointerCapture(e.pointerId); const ux = (f.x - c.x) / D.bl, uy = (f.y - c.y) / D.bl; hold = { x, y, x0: x, y0: y, t: performance.now(), f: clamp(((x - c.x) * ux + (y - c.y) * uy) / D.bl, 0, 1.1), n: (x - c.x) * uy - (y - c.y) * ux }; });
   badge.addEventListener('pointermove', e => { if (hold) [hold.x, hold.y] = at(e); });
@@ -136,8 +136,8 @@ export function hire() {
     const a = atan2(f.x - c.x, f.y - c.y), v = (f.x - f.px) / h; turn.step(dt); const y = turn.x + clamp(v / 2600, -.5, .5) + sin(clock.t * .7) * .05; badge.style.transform = `translate(${c.x.toFixed(2)}px,${c.y.toFixed(2)}px) rotate(${(-a).toFixed(4)}rad)`; bd.style.transform = `rotateY(${y.toFixed(4)}rad)`; box.style.setProperty('--g', clamp(.5 + sin(y) * .9 + a * .8).toFixed(3));
   }
 
-  /* ---------- Hank wants a treat ---------- */
-  let munch = 0; $('#h-pet').addEventListener('click', () => treat(() => { const r = box.getBoundingClientRect(), [x, y] = hank.point(.80, .55); return [r.left + L.hank[0] + x * L.hank[2], r.top + L.hank[1] + y * L.hank[2]]; }, () => { munch = 1.1; hop.v += 3; say(pick(['This is a bribe. Good.', 'You are doing very well.', 'Noted.'])); }));
+  /* ---------- Hank does not like to be disturbed ---------- */
+  let munch = 0, asks = 0; const busyLines = ['Yes?', 'Do you have an appointment?', 'I am working.', 'The form is right there.', 'I will remember this.', 'Security.']; $('#h-pet').addEventListener('click', () => { hop.v += 4; lidA.v += 3; ears = .6; buzz(10); sound(asks % 3 === 2 ? 'boof' : 'tock', 300); say(busyLines[asks++ % busyLines.length]); });
 
   /* ---------- the picture ---------- */
   const lets = big.map(() => ({ a: new Spring(0, 70, 5), y: new Spring(0, 90, 8), on: false }));
@@ -149,12 +149,12 @@ export function hire() {
     if (typing > 0) { tap -= dt; ly = .9; lx = -.2; if (tap < 0) { tap = rand(.07, .17); lidA.v += rand(-1.1, 1.5); hop.v += rand(-.5, .5); sound('click'); } } else if (wide > 0) { lx = sin(t * 17) * 1; } else if (A.on && (st === 'fold' || st === 'ready' || st === 'fly')) { lx = clamp((A.x - fx) / (L.d * .9), -1, 1); ly = clamp((A.y - fy) / (L.d * .9), -1, 1); } else if (down) { ly = 1; lx = -.3; } else if (clock.t - pointer.at < 4 || !touch) { lx = clamp((px - fx) / 420, -1, 1); ly = clamp((py - fy) / 420, -1, 1); } else { lx = sin(t * .37) * .8; ly = sin(t * .23) * .4; }
     const over = A.on && st === 'fly' ? smooth(L.d * .62, L.d * .2, hypot(A.x - fx, A.y - (fy - L.d * .3))) : 0; hop.to = over * 1.2 + (flee > 0 ? 1 : 0); hop.step(dt); lidA.to = .24 - (flee > 0 ? .12 : 0); lidA.step(dt); stern = damp(stern, typing > 0 || wide > 0 || flee > 0 || st === 'fly' ? 0 : .26, 5, dt); hank.lid = wide > 0 || over > .2 ? 0 : stern;
     hank.live(dt, t, { look: [lx, ly], tilt: sin(t * .5) * .02 + (munch > 0 ? sin(t * 30) * .025 : 0), jaw: munch > 0 ? (.5 + .5 * sin(t * 26)) * .018 : jawT > 0 ? (.5 + .5 * sin(t * 22)) * .012 : 0, ears: over * 1.6 + ears * sin(t * 20) * 1.2 + (flee > 0 ? 1.4 : 0) });
-    const [hx, hy0, hs] = L.hank, hy = hy0 + hop.x * hs * .05, m = place(W, H, hx, hy, hs), fl = [.42, .12, .0, .34], [bx, by, bw, bh] = L.lap; G.p.blob.use({ u_r: R, u_b: [bx, by + bh * .02, bw * .78, bh * .20], u_c: [.36, .13, .02, .55] }); G.quad.draw(); if (st !== 'hired') hank.draw(place(W, H, hx + hs * .045, hy + hs * .03, hs), { flat: fl, soft: 3.4, fade: [.62, .9] }); hank.draw(m, { fade: [.86, .93] });
-    G.p.blob.use({ u_r: R, u_b: [bx, by - bh * .9, bw * .52, bh * .24], u_c: [.03, .10, .05, .5] }); G.quad.draw(); G.p.lid.use({ u_r: R, u_tex: G.tx.lid, u_b: [bx, by, bw, bh], u_t: [lidA.x, L.d * 3.4], u_l: 1 + (lidA.x - .24) * .5 }); G.quad.draw();
+    const [hx, hy0, hs] = L.hank, hy = hy0 + hop.x * hs * .05, m = place(W, H, hx, hy, hs), fl = [.12, .06, .0, .30], [bx, by, bw, bh] = L.lap; G.p.blob.use({ u_r: R, u_b: [bx, by + bh * .02, bw * .78, bh * .20], u_c: [.05, .04, .03, .42] }); G.quad.draw(); if (st !== 'hired') hank.draw(place(W, H, hx + hs * .045, hy + hs * .03, hs), { flat: fl, soft: 3.4, fade: [.62, .9] }); hank.draw(m, { fade: [.86, .93] });
+    G.p.blob.use({ u_r: R, u_b: [bx, by - bh * .9, bw * .52, bh * .24], u_c: [.02, .03, .02, .5] }); G.quad.draw(); G.p.lid.use({ u_r: R, u_tex: G.tx.lid, u_b: [bx, by, bw, bh], u_t: [lidA.x, L.d * 3.4], u_l: 1 + (lidA.x - .24) * .5 }); G.quad.draw();
     // the plane
     if (st === 'ready') { idle += dt; if (idle > 7) { idle = -6; say(pick(['Any day now.', 'My arms are short. I cannot help.', 'Pick it up. Swing. Let go.'])); } const [wx, wy] = L.wait, tx = held ? held.x : wx + sin(t * 1.1) * 7, ty = held ? held.y : wy + sin(t * 1.9) * 9, ox = A.x, oy = A.y; A.x = damp(A.x, tx, held ? 24 : 6, dt); A.y = damp(A.y, ty, held ? 24 : 6, dt); const vx = (A.x - ox) / dt, vy = (A.y - oy) / dt, v = hypot(vx, vy); let want = held && v > 90 ? atan2(vx, -vy) : held ? A.head : .62 + sin(t * .9) * .05, d = want - A.head; d = atan2(sin(d), cos(d)); A.head += d * (1 - Math.exp(-(held ? 11 : 5) * dt)); A.roll = damp(A.roll, .42 + sin(t * 1.3) * .10, 5, dt); A.pitch = damp(A.pitch, -.74 + sin(t * 1.7) * .05, 5, dt); A.lift = damp(A.lift, held ? .9 : .56, 6, dt); }
     if (st === 'fly' || (leap && st === 'read')) flight(dt, t);
-    if (path && trail > 0 && tailS < trail) { G.p.line.use({ u_r: R, u_w: 4.4, u_h: L.W > 900 ? 2.1 : 1.7, u_c: [.10, .06, .03, 1], u_d: L.W > 900 ? [15, 12, trail, tailS] : [11, 10, trail, tailS] }); dashGeo.draw(); }
+    if (path && trail > 0 && tailS < trail) { G.p.line.use({ u_r: R, u_w: 4.4, u_h: L.W > 900 ? 2.1 : 1.7, u_c: [.04, .043, .05, 1], u_d: L.W > 900 ? [15, 12, trail, tailS] : [11, 10, trail, tailS] }); dashGeo.draw(); }
     if (A.on && tex) { P.at = [A.x, A.y, A.s]; P.lift = A.lift; P.turn(A.head, A.roll, A.pitch); if (!caught) P.draw(W, H, tex, back, A.a); }
     if (leap && ft > leap.t0) noodle(dt, t, W, H);
     // letters lean out of the way
@@ -165,13 +165,13 @@ export function hire() {
   function flight(dt, t) {
     const T = leap.T, near = smooth(.34, .02, abs(ft - T)); slow = lerp(1, .22, near); ft += dt * slow; const f = min(path.length - 1, ft / SIM), i = Math.floor(f), a = path[i], b = path[min(path.length - 1, i + 1)], q = f - i;
     if (ft < T) { const ox = A.x, oy = A.y; A.x = lerp(a[0], b[0], q); A.y = lerp(a[1], b[1], q); A.dx = (A.x - ox) / dt; const dir = a[2] + PI / 2, d = atan2(sin(dir - A.head), cos(dir - A.head)); A.head += d * (1 - Math.exp(-26 * dt)); A.roll = damp(A.roll, clamp(a[3] * .26, -1.05, 1.05) + .30, 9, dt); A.pitch = damp(A.pitch, -.55 + .35 * sin(a[2]), 6, dt); const deep = 1 + .16 * sin(ft * 1.5 + 1); A.s = damp(A.s, L.s1 * deep, 5, dt); A.lift = damp(A.lift, .85, 4, dt); trail = a[4] - A.s * .9; tailS = max(tailS, trail - (L.W > 900 ? 2100 : 1050)); }
-    else { if (!caught) { caught = true; leap.bit = 1; sound('bark', 330); sound('crunch'); buzz(26); const r = box.getBoundingClientRect(); crumbs(r.left + A.x, r.top + A.y, 12, ['#fff', '#ff9a3d', '#ffe3cf']); } tailS += dt * 1500; if (st === 'fly' && leap.gone) { read(); } }
+    else { if (!caught) { caught = true; leap.bit = 1; sound('bark', 330); sound('crunch'); buzz(26); } tailS += dt * 1500; if (st === 'fly' && leap.gone) { read(); } }
   }
   function noodle(dt, t, W, H) {
     const l = leap, u = ft - l.T, vy = -l.vy + l.gr * u, M = [l.c[0] + l.vx * u, l.c[1] - l.vy * u + .5 * l.gr * u * u], va = atan2(vy, l.vx), r = clamp((va + .70) * .58, -.34, .92), J = nood.j, s = l.s, bite = smooth(-.05, .03, u); if (l.gone) return;
     J.jaw.a = -.52 * bite + .10 * (1 - bite); J.head.a = clamp(-r * .5 + .10, -.4, .3) + .16 * sin(PI * clamp((u + .05) / .3)); J.tail.a = sin(t * 13) * .35 - .2; J.ear.a = clamp(va * .5, -.5, .6); J.hind.a = lerp(-.24, .42, smooth(-.45, .3, u)); J.hock.a = lerp(0, .5, smooth(-.3, .35, u)); J.fore.a = lerp(.32, -.34, smooth(-.4, .25, u)); J.rear.a = lerp(.12, -.16, smooth(-.4, .4, u));
     const [mx, my] = nood.point(.945, .112), c = cos(r), q = sin(r), X = M[0] - (c * mx - q * my) * s, Y = M[1] - (q * mx + c * my) * s, mat = place(W, H, X, Y, s, s, r); l.mouth = M; l.r = r;
-    nood.draw(place(W, H, X + 26, Y + 60, s, s, r), { flat: [.30, .16, .05, .20], soft: 4 });
+    nood.draw(place(W, H, X + 26, Y + 60, s, s, r), { flat: [.04, .04, .05, .18], soft: 4 });
     if (caught) { l.k = min(1, (l.k || 0) + dt * 5); const w = r + .55, d = atan2(sin(w - A.head), cos(w - A.head)); A.head += d * (1 - Math.exp(-10 * dt)); A.roll = damp(A.roll, .75, 8, dt); A.pitch = damp(A.pitch, -.45, 8, dt); A.s = damp(A.s, L.s1 * .86, 6, dt); A.x = M[0] + cos(r - .75) * A.s * .16; A.y = M[1] + sin(r - .75) * A.s * .16; P.at = [A.x, A.y, A.s]; P.lift = .3; P.turn(A.head, A.roll, A.pitch); P.draw(W, H, tex, back, 1); }
     nood.draw(mat); if (u > .12 && (Y > H + 40 || Y > view.h - box.getBoundingClientRect().top + 60)) { l.gone = true; A.on = false; }
   }

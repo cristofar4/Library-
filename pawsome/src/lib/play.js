@@ -1,5 +1,5 @@
-// Things every scene shares: a message bus, sounds made on the spot (no audio files), and treats.
-import { $, el, pointer, rand, tween } from './core.js';
+// Things every scene shares: a message bus, a small memory, and sounds made on the spot (no audio files).
+import { rand } from './core.js';
 
 const hear = {}; export const bus = { on: (n, f) => ((hear[n] ??= []).push(f), f), emit: (n, v) => (hear[n] || []).forEach(f => f(v)) };
 export const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem('pawsome.' + k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('pawsome.' + k, JSON.stringify(v)); } catch { /* private mode */ } } };
@@ -35,15 +35,3 @@ const S = {
 };
 let lastS = {}; export const sound = (n, ...a) => { if (!loud || !ac || document.hidden) return; const now = ac.currentTime; if (now - (lastS[n] || -9) < .05) return; lastS[n] = now; S[n]?.(now + .005, ...a); };
 export const buzz = ms => { try { navigator.vibrate?.(ms); } catch { /* not allowed */ } };
-
-/* ---------- treats: throw one at any dog, from anywhere ---------- */
-export const purse = { n: store.get('treats', 0) };
-export function treat(to, eat, from = [pointer.x, pointer.y], big = 1) {
-  const e = el('i', 'treat'); e.style.backgroundImage = 'url(./img/treat.webp)'; document.body.append(e); const spin = rand(-9, 9), hop = rand(90, 170); sound('whoosh');
-  return tween(.62, (k, t) => { const [x, y] = to(), X = from[0] + (x - from[0]) * t, Y = from[1] + (y - from[1]) * t - Math.sin(Math.PI * t) * hop, s = big * (1.15 - .45 * t); e.style.transform = `translate(${X}px,${Y}px) translate(-50%,-50%) rotate(${spin * t}rad) scale(${s})`; }).then(() => {
-    e.remove(); sound('crunch'); buzz(12); purse.n++; store.set('treats', purse.n); bus.emit('treat', purse.n); const [x, y] = to(); crumbs(x, y); eat?.();
-  });
-}
-export function crumbs(x, y, n = 9, c = ['#d99a4e', '#b87333', '#f0c27a']) {
-  for (let i = 0; i < n; i++) { const e = el('i', 'crumb'); const a = rand(-Math.PI, 0), v = rand(60, 210), r = rand(2, 5), dx = Math.cos(a) * v; let vy = Math.sin(a) * v; e.style.cssText = `background:${c[i % c.length]};width:${r * 2}px;height:${r * 1.6}px`; document.body.append(e); tween(rand(.45, .8), (k, t) => { const q = t * .8; e.style.transform = `translate(${x + dx * q}px,${y + vy * q + 520 * q * q}px) rotate(${t * 9}rad)`; e.style.opacity = 1 - t ** 4; }).then(() => e.remove()); }
-}
