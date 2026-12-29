@@ -25,7 +25,7 @@ export function edit() {
 
   /* ---------- the film ---------- */
   v.removeAttribute('controls'); v.removeAttribute('src'); v.preload = 'none';
-  function load() { near = true; const src = `./film/scared-${kind}.mp4`; if (v.getAttribute('src') === src) return; const t = v.currentTime || 0; v.poster = `./film/scared-${kind}.webp`; v.src = src; v.preload = 'metadata'; if (t) v.currentTime = t; if (!calm) { z.src = `./film/loop-${kind}.mp4`; z.poster = v.poster; if (on && mode !== 'in') z.play().catch(() => {}); } }
+  function load() { near = true; const src = `./film/scared-${kind}.mp4`; if (v.getAttribute('src') === src) return; const t = v.currentTime || 0; v.poster = `./film/scared-${kind}.webp`; v.src = src; v.preload = 'metadata'; if (t) v.currentTime = t; z.poster = v.poster; if (!calm) { z.src = `./film/loop-${kind}.mp4`; if (on && mode !== 'in') z.play().catch(() => {}); } }
   // a browser starts sound only inside a tap: if it says no while the plug is still in your hand, it is asked again when you let go
   function run() { if (!near) load(); if (v.ended) v.currentTime = 0; const p = v.play(); want = false; p?.catch(e => { if (e.name === 'NotAllowedError') want = true; }); }
   function plugIn() {

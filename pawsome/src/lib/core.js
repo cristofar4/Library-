@@ -61,7 +61,7 @@ export const lock = on => { root.classList.toggle('locked', on); if (lenis) on ?
 let trip = 0; const stages = [], landed = () => { clearTimeout(trip); trip = 0; stages.forEach(s => (s.on || s.near) && s.boot()); };
 export const goTo = (target, offset = 0, now = calm) => {
   const e = typeof target === 'string' ? $(target) : target; if (!e) return; const y = e.getBoundingClientRect().top + scrollY + offset, way = y - scrollY, far = Math.abs(way) > innerHeight * 1.6;
-  if (lenis) { if (far) { clearTimeout(trip); trip = setTimeout(landed, 2400); } lenis.scrollTo(e, { offset, duration: 1.5, force: true, onComplete: landed }); return; }
+  if (lenis) { if (far) { clearTimeout(trip); trip = setTimeout(landed, 2400); } lenis.scrollTo(y, { duration: 1.5, force: true, onComplete: landed }); return; }
   if (now || far) scrollTo({ top: now ? y : y - Math.sign(way) * innerHeight * .8, behavior: 'instant' }); if (!now) scrollTo({ top: y, behavior: 'smooth' }); // phones: skip the middle of a long way
 };
 export const scrollToY = y => { if (lenis) lenis.scrollTo(y, { duration: 1 }); else scrollTo({ top: y, behavior: calm ? 'auto' : 'smooth' }); };
