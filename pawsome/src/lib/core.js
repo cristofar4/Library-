@@ -57,9 +57,12 @@ export function start() {
   requestAnimationFrame(loop);
 }
 export const lock = on => { root.classList.toggle('locked', on); if (lenis) on ? lenis.stop() : lenis.start(); };
-export const goTo = (target, offset = 0) => {
-  const e = typeof target === 'string' ? $(target) : target; if (!e) return;
-  if (lenis) lenis.scrollTo(e, { offset, duration: 1.5 }); else scrollTo({ top: e.getBoundingClientRect().top + scrollY + offset, behavior: calm ? 'auto' : 'smooth' });
+// While the page flies past half the site nothing on the way starts up: only the place you land in does.
+let trip = 0; const stages = [], landed = () => { clearTimeout(trip); trip = 0; stages.forEach(s => (s.on || s.near) && s.boot()); };
+export const goTo = (target, offset = 0, now = calm) => {
+  const e = typeof target === 'string' ? $(target) : target; if (!e) return; const y = e.getBoundingClientRect().top + scrollY + offset, way = y - scrollY, far = Math.abs(way) > innerHeight * 1.6;
+  if (lenis) { if (far) { clearTimeout(trip); trip = setTimeout(landed, 2400); } lenis.scrollTo(e, { offset, duration: 1.5, force: true, onComplete: landed }); return; }
+  if (now || far) scrollTo({ top: now ? y : y - Math.sign(way) * innerHeight * .8, behavior: 'instant' }); if (!now) scrollTo({ top: y, behavior: 'smooth' }); // phones: skip the middle of a long way
 };
 export const scrollToY = y => { if (lenis) lenis.scrollTo(y, { duration: 1 }); else scrollTo({ top: y, behavior: calm ? 'auto' : 'smooth' }); };
 /** 0..1 while a tall section scrolls through its sticky child */
@@ -80,13 +83,13 @@ const live = [];
 export class Stage {
   constructor(canvas, o) {
     this.c = canvas; this.o = o; this.on = false; this.ready = false; this.w = this.h = 0;
-    this.box = canvas.parentElement;
+    this.box = canvas.parentElement; stages.push(this);
     new IntersectionObserver(([e]) => { this.on = e.isIntersecting; if (this.on) this.boot(); }, { rootMargin: '2% 0px' }).observe(this.box);
     new IntersectionObserver(([e]) => { this.near = e.isIntersecting; if (this.near) this.boot(); }, { rootMargin: o.ahead || '90% 0px' }).observe(this.box);
     tick((dt, t) => { if (this.on && this.ready) { this.fit(); o.draw.call(this, this.gl, dt, t); this.pace(dt); } });
   }
   async boot() {
-    if (this.gl || this.busy || this.dead) return; this.busy = true;
+    if (this.gl || this.busy || this.dead || trip) return; this.busy = true;
     try {
       this.data ??= (await this.o.load?.call(this)) || {};
       // phones allow only a few WebGL canvases at once: drop the one we left behind longest ago

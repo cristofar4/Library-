@@ -41,7 +41,9 @@ export function nav() {
 
   /* ---------- clicks ---------- */
   const go = id => { sound('yip'); goTo('#' + id); history.replaceState(null, '', '#' + id); };
-  addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a) return; const id = a.getAttribute('href').slice(1); if (!document.getElementById(id)) return; e.preventDefault(); if (menuOpen) shut(); go(id); });
+  addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a) return; const id = a.getAttribute('href').slice(1); if (!document.getElementById(id)) return; e.preventDefault(); if (menuOpen) behind(id); else go(id); });
+  // from the long dog: the page changes behind him, then he lets go
+  const behind = id => { sound('yip'); list.forEach(it => it.m.firstChild.toggleAttribute('aria-current', it.id === id)); goTo('#' + id, 0, true); history.replaceState(null, '', '#' + id); setTimeout(shut, calm ? 0 : 340); };
   if (!touch) for (const it of list.slice(1)) { it.a.addEventListener('pointerenter', () => { over = it; sound('step'); }); it.a.addEventListener('pointerleave', () => { over = null; }); }
   const say = () => { $('#purse b').textContent = purse.n; }; say(); bus.on('treat', () => { say(); const p = $('#purse'); p.classList.remove('hop'); void p.offsetWidth; p.classList.add('hop'); happy = 1; });
   const mouth = () => { const r = bar.getBoundingClientRect(); return [r.left + x0 + E.x + .985 * LEN * H, r.top + .21 * H]; };
@@ -56,8 +58,8 @@ export function nav() {
     const w = innerWidth, h = innerHeight, k = Math.min(2, devicePixelRatio), n = list.length, top = 118, bottom = h - 74, gap = (bottom - top) / (n - 1), th = Math.min(60, gap * .66), F = th / .30, U = LEN * F, R = gap / 2, m = R + th / 2 + 12, xl = m, xr = w - m;
     ul.style.setProperty('--fs', Math.min(33, th * .54) + 'px'); list.forEach((it, i) => { it.m.style.top = top + gap * i - th / 2 + 'px'; it.m.style.height = th + 'px'; it.m.classList.remove('in'); it.m.firstChild.toggleAttribute('aria-current', i === now); });
     // the way his body goes: along, round, back, round ...
-    const P = [], push = (X, Y, a) => { P.push([X, Y, a]); }, st = 3; const sx = Math.max(xl, U * .30 + 26);
-    for (let i = 0; i < n; i++) { const Y = top + gap * i, right = i % 2 === 0, A = i === 0 ? sx : right ? xl : xr, Z = i === n - 1 ? (right ? w - U * .47 : U * .47) : right ? xr : xl, d = Math.sign(Z - A); for (let X = A; (Z - X) * d > 0; X += st * d) push(X, Y, right ? 0 : Math.PI); if (i < n - 1) { const cx = Z, cy = Y + R, s = right ? 1 : -1; for (let q = 0; q < Math.PI; q += st / R) push(cx + Math.sin(q) * R * s, cy - Math.cos(q) * R, right ? q : Math.PI - q); } }
+    const P = [], push = (X, Y, a) => { P.push([X, Y, a]); }, st = 3; const sx = Math.max(xl, U * .30 + 26), lap = 9;
+    for (let i = 0; i < n; i++) { const Y = top + gap * i, right = i % 2 === 0, A = i === 0 ? sx : right ? xl : xr, Z = i === n - 1 ? (right ? w - U * .47 : U * .47) : right ? xr : xl, d = Math.sign(Z - A); for (let X = i ? A : A - lap; (Z - X) * d > 0; X += st * d) push(X, Y, right ? 0 : Math.PI); if (i < n - 1) { const cx = Z, cy = Y + R, s = right ? 1 : -1; for (let q = 0; q < Math.PI; q += st / R) push(cx + Math.sin(q) * R * s, cy - Math.cos(q) * R, right ? q : Math.PI - q); } }
     for (const c of [cl, ch]) { c.width = w * k; c.height = h * k; c.style.width = w + 'px'; c.style.height = h + 'px'; c.getContext('2d').setTransform(k, 0, 0, k, 0, 0); }
     await long.size(F, k); if (me !== run) return; const c = cl.getContext('2d'), g = ch.getContext('2d'), even = (n - 1) % 2 === 0;
     // shadow first, coat on top; the rear end sits at the start
