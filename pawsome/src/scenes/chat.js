@@ -1,7 +1,7 @@
 // The staff group chat, stepping out of a tilted wall of cards. Everything typed here stays here.
-import { $, $$, Spring, calm, clamp, clock, damp, ease, el, goTo, lerp, onSize, pick, pointer, rand, seen, smooth, tick, touch, tween, view, wait } from '../lib/core.js';
-import { bus, buzz, crumbs, sound, store, treat } from '../lib/play.js';
-import { album, idle, poke, quiet, replies, shrug } from '../data/chat.js';
+import { $, $$, Spring, calm, clamp, ease, el, goTo, lerp, onSize, pick, pointer, rand, seen, smooth, tick, touch, tween, view, wait } from '../lib/core.js';
+import { bus, buzz, sound, treat } from '../lib/play.js';
+import { album, idle, poke, replies, shrug } from '../data/chat.js';
 import { face, staff } from '../data/staff.js';
 
 const A = -24 * Math.PI / 180, ICON = { play: '<svg viewBox="0 0 24 24"><path d="M8 5.500v13l10.500-6.500z"/></svg>', heart: 'M12 20S3.800 15 3.800 9.200A4.400 4.400 0 0 1 12 7a4.400 4.400 0 0 1 8.200 2.200C20.200 15 12 20 12 20z' };
@@ -9,8 +9,7 @@ const bars = n => Array.from({ length: n }, (_, i) => `<i style="--h:${(24 + 70 
 
 export function chat() {
   const sec = $('#chat'), stage = $('#chat-stage'), wall = $('#wall'), tilt = $('.tilt', wall), cols = $$('.col', wall), phone = $('#phone'), log = $('#log'), form = $('#c-form'), inp = $('#c-in'), who = $('#c-who');
-  let on = false, small = false, W = 1, H = 1, K = 1, mids = [], q = [], busy = false, last = 'olive', next = 6, rest = 1.6, mood = '', moodT = 0, kick = 0, met = store.get('pet', {}).name || ''; const subtitle = who.textContent, n = {};
-  bus.on('pet', p => { met = p.name; });
+  let on = false, small = false, W = 1, H = 1, K = 1, mids = [], q = [], busy = false, last = 'olive', next = 6, rest = 1.6, mood = '', moodT = 0, kick = 0, met = ''; const subtitle = who.textContent, n = {};
 
   /* ---------- messages ---------- */
   log.scrollTop = 1e6; const down = () => log.scrollTo({ top: log.scrollHeight, behavior: 'smooth' });
@@ -32,6 +31,7 @@ export function chat() {
     push(list, hit?.[2] === 'mad'); return hit?.[2] || '';
   }
   const nice = { cheese: ['olive', 'Keep them away from my cheese.'], squirrel: ['miso', 'DID SOMEONE SAY SQUIRREL'], vacuum: ['radar', 'We do not speak of it.'], hats: ['radar', 'Finally. Somebody who gets it.'], bath: ['cloud', 'nobody told me there were baths'] };
+  bus.on('order', ({ name, cup }) => { clear(); push([['doug', `${cup} for ${name}!`], ['olive', 'I tested it. Twice.'], ['pickles', 'I don’t think that’s how you spell it.'], ['doug', 'That’s how I spell it.']]); });
   bus.on('hired', ({ name, job, weak }) => { met = name; clear(); push([['', `Hank added ${name}`], ['hank', `New ${job}. Be nice.`], ['biscuit', `hello ${name} i love you`], nice[weak], ['doug', 'No. 14 already? Who is paying for this?']].filter(Boolean)); });
   form.addEventListener('submit', e => { e.preventDefault(); send(inp.value); }); $('#tips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) send(b.textContent); });
 

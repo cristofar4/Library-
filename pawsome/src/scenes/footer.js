@@ -1,7 +1,7 @@
 // Floof is on the night shift. Every hair was rendered; the eyes, ears, tongue and petting are live.
-import { $, Spring, Stage, calm, clamp, clock, damp, lock, pointer, rand, smooth, tick, touch, view } from '../lib/core.js';
+import { $, Spring, Stage, calm, clamp, clock, damp, lock, pointer, rand, tick, touch } from '../lib/core.js';
 import { FULL, NOISE, full, geometry, image, program, target, texture } from '../lib/gl.js';
-import { bus, buzz, crumbs, sound, treat } from '../lib/play.js';
+import { bus, buzz, sound, treat } from '../lib/play.js';
 import site from '../../site.config.js';
 
 const QUAD = `layout(location=0) in vec2 a; uniform vec4 u_box; uniform vec4 u_rot; uniform vec2 u_r; uniform float u_br; out vec2 v; out vec2 s;

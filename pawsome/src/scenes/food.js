@@ -1,5 +1,5 @@
 // Can I eat this? Olive the beagle answers with her whole head.
-import { $, $$, Spring, Stage, calm, clamp, clock, damp, ease, el, lerp, pick, pointer, rand, scrollToY, smooth, tick, touch, tween, view, wait } from '../lib/core.js';
+import { $, $$, Spring, Stage, calm, clamp, clock, damp, ease, el, lerp, pointer, rand, scrollToY, smooth, tick, touch, tween, view, wait } from '../lib/core.js';
 import { Dog } from '../lib/dog.js';
 import { FULL, NOISE, full, place, program } from '../lib/gl.js';
 import { bus, buzz, crumbs, sound } from '../lib/play.js';

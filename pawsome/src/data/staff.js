@@ -12,6 +12,6 @@ export const staff = {
   bingo: { n: 'Bingo', job: 'Outside', c: '#5cd18b', f: 260, seen: 'On every street' },
   noodle: { n: 'Noodle', job: 'Speed', c: '#d9c8ff', f: 330, seen: 'Too late, he&rsquo;s gone' },
   hank: { n: 'Hank', job: 'Hiring', c: '#ff8fa3', f: 180, seen: 'In front of a mirror' },
-  walnut: { n: 'Walnut', job: 'Bedtime stories', c: '#bfe8df', f: 210, seen: 'On page four' },
+  walnut: { n: 'Walnut', job: 'Music', c: '#bfe8df', f: 210, seen: 'Behind the record player' },
 };
 export const face = (id, tag = 'span') => `<${tag} class="face"${tag === 'button' ? ` type="button" data-who="${id}" aria-label="Poke ${staff[id].n}"` : ''} style="--c:${staff[id].c}"><i><img src="./img/face/${id}.webp" alt="" width="160" height="160" loading="lazy" draggable="false"></i></${tag}>`;

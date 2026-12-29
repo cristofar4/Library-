@@ -1,11 +1,12 @@
 // We're hiring. Fill in the form, fold it, throw it. Noodle does the rest.
-import { $, $$, Spring, Stage, calm, clamp, clock, damp, ease, el, lerp, lock, onSize, pick, pointer, rand, scrollToY, seen, smooth, tick, touch, tween, view, wait } from '../lib/core.js';
+import { $, $$, Spring, Stage, calm, clamp, clock, damp, ease, lerp, onSize, pick, pointer, rand, scrollToY, seen, smooth, touch, tween, view, wait } from '../lib/core.js';
 import { Dog } from '../lib/dog.js';
 import { geometry, place, program, texture } from '../lib/gl.js';
 import { bars, foil, lid, poster, strap } from '../lib/office.js';
 import { Plane } from '../lib/plane.js';
 import { snap } from '../lib/snap.js';
-import { bus, buzz, crumbs, sound, store, treat } from '../lib/play.js';
+import { keep } from '../lib/keep.js';
+import { bus, buzz, crumbs, sound, treat } from '../lib/play.js';
 import { skills, weak } from '../data/jobs.js';
 const { PI, sin, cos, atan2, hypot, abs, min, max, sqrt } = Math, SIM = 1 / 120, ROPE = 13;
 
@@ -58,7 +59,6 @@ export function hire() {
   const val = n => form.elements[n]?.value || '', nm = () => name.value.trim().replace(/\s+/g, ' ').slice(0, 14);
   form.addEventListener('change', e => { const { name: n, value: v } = e.target; if (n === 'skill') { sound('pop'); say(skills[v][2]); types(1.1); } if (n === 'weak') { sound('pop'); say(weak[v][1]); types(1.1); if (v === 'squirrel') { wide = 1.6; hop.v += 5; } if (v === 'vacuum' || v === 'bath') flee = 1.6; } if (n === 'name' && nm()) { const w = nm(); say(pick([`${esc(w)}. Strong name.`, `${esc(w)}. Is that short for something?`, `${esc(w)}. I will remember that until lunch.`])); types(1.4); } });
   const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); name.addEventListener('input', () => types(.35));
-  const pet = store.get('pet', null); if (pet?.name && pet.mine) name.value = pet.name; bus.on('pet', p => { if (p.name && st === 'form') name.value = p.name.slice(0, 14); });
   // a photo, if they want one. it never leaves the page
   const setPhoto = f => { if (!f || !/^image\//.test(f.type)) return; const u = URL.createObjectURL(f), i = new Image(); i.onload = () => { if (photo) URL.revokeObjectURL(photo); photo = u; $('#f-img').src = $('#bd-img').src = u; $('#f-img').hidden = false; $('#f-pt').hidden = true; sound('click'); say('That is a good-looking dog.'); }; i.onerror = () => { URL.revokeObjectURL(u); say('That is not a photo of a dog.'); }; i.src = u; };
   $('#f-file').addEventListener('change', e => setPhoto(e.target.files[0])); $('#h-file2').addEventListener('change', e => { setPhoto(e.target.files[0]); e.target.value = ''; });
@@ -112,17 +112,9 @@ export function hire() {
   }
   $('#h-more').addEventListener('click', async () => { if (st !== 'hired') return; st = 'form'; pullUp(); sun.style.transform = ''; box.classList.remove('hired', 'busy'); $('#h-b').hidden = true; form.reset(); wipe(); if (photo) { URL.revokeObjectURL(photo); photo = null; } $('#f-img').hidden = true; $('#f-pt').hidden = false; form.classList.remove('gone'); form.classList.add('back'); A.on = false; trail = 0; path = null; leap = null; say('Next.'); setTimeout(() => form.classList.remove('back'), 950); });
   const print = async () => { badge.classList.add('flat'); const s = snap($('#bd-f'), 3, '#fff'); const pic = await s; badge.classList.remove('flat'); return poster(pic, strapPic); };
-  // Some browsers inside other apps, and pages inside a frame, may not save files. There the finished picture opens up, to press and hold.
-  const boxed = (() => { try { if (self !== top) return true; } catch { return true; } return /Instagram|FBA[NV]|; wv\)|\bLine\/|TikTok|musical_ly|Snapchat|Twitter/i.test(navigator.userAgent); })();
-  function show(c, file) {
-    const href = URL.createObjectURL(file), d = el('dialog', 'print', `<img alt=""><p>Press and hold the picture to save it.</p><div class="row"><a class="btn ball">Save it</a><button class="btn" type="button">Close</button></div>`), a = $('a', d); $('img', d).src = c.toDataURL('image/jpeg', .93); $('img', d).alt = `Staff badge of ${nm() || 'Good Dog'}`; a.href = href; a.download = file.name; a.file = file; document.body.append(d);
-    const shut = () => { d.close(); d.remove(); lock(false); URL.revokeObjectURL(href); $('#h-save').focus({ preventScroll: true }); }; $('button', d).addEventListener('click', shut); d.addEventListener('cancel', e => { e.preventDefault(); shut(); }); d.addEventListener('click', e => { if (e.target === d) shut(); }); d.showModal(); lock(true);
-  }
   $('#h-save').addEventListener('click', async e => {
     const b = e.currentTarget; if (b.disabled) return; b.disabled = true; try {
-      const c = await print(), blob = await new Promise(r => c.toBlob(r, 'image/png')), file = new File([blob], `${nm().toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'dog'}-pawsome.png`, { type: 'image/png' });
-      let sent = false; if (touch && !boxed && navigator.canShare?.({ files: [file] })) try { await navigator.share({ files: [file] }); sent = true; } catch (x) { sent = x.name === 'AbortError'; }
-      if (!sent && boxed) show(c, file); else if (!sent) { const u = URL.createObjectURL(blob), a = el('a'); a.href = u; a.download = file.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 9e3); } say('Frame it.'); sound('ding');
+      await keep(await print(), `${nm().toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'dog'}-pawsome.png`, `Staff badge of ${nm() || 'Good Dog'}`, b); say('Frame it.'); sound('ding');
     } catch (x) { console.warn('badge', x); say('The printer ate it. Try again.'); badge.classList.remove('flat'); } b.disabled = false;
   });
 

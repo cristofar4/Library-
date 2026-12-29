@@ -1,9 +1,9 @@
 // Solve the puzzle: a wooden jigsaw of a real dog. Finish it and he climbs out of the frame.
 // Pickles, Head of Puzzles, has already eaten one piece.
-import { $, Spring, Stage, calm, clamp, clock, damp, ease, el, lerp, pick, pointer, rand, smooth, tick, touch, tween, wait } from '../lib/core.js';
+import { $, Spring, Stage, calm, clamp, clock, damp, ease, el, lerp, pick, rand, tick, touch, tween, wait } from '../lib/core.js';
 import { Dog } from '../lib/dog.js';
 import { image, place } from '../lib/gl.js';
-import { bus, buzz, crumbs, sound, store, treat } from '../lib/play.js';
+import { bus, buzz, sound, store, treat } from '../lib/play.js';
 import { dogs } from '../data/dogs.js';
 
 // where each dog sits in his picture: x, y = top left, h = height, all in picture heights
