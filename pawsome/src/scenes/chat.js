@@ -31,6 +31,8 @@ export function chat() {
     if (hit) { list = hit[1]; if (hit[2]) setTimeout(() => feel(hit[2]), 380); if (met && Math.random() < .3 && !hit[2]) list = [...list, [pick(['cloud', 'biscuit']), `is ${met} coming`]]; } else { const a = [...shrug].sort(() => Math.random() - .5); list = a.slice(0, Math.random() < .5 ? 2 : 1); }
     push(list, hit?.[2] === 'mad'); return hit?.[2] || '';
   }
+  const nice = { cheese: ['olive', 'Keep them away from my cheese.'], squirrel: ['miso', 'DID SOMEONE SAY SQUIRREL'], vacuum: ['radar', 'We do not speak of it.'], hats: ['radar', 'Finally. Somebody who gets it.'], bath: ['cloud', 'nobody told me there were baths'] };
+  bus.on('hired', ({ name, job, weak }) => { met = name; clear(); push([['', `Hank added ${name}`], ['hank', `New ${job}. Be nice.`], ['biscuit', `hello ${name} i love you`], nice[weak], ['doug', 'No. 14 already? Who is paying for this?']].filter(Boolean)); });
   form.addEventListener('submit', e => { e.preventDefault(); send(inp.value); }); $('#tips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) send(b.textContent); });
 
   /* ---------- moods: what a word does to the whole wall ---------- */
