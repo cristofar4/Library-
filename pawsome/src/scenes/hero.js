@@ -162,7 +162,6 @@ export function hero() {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.c.width, this.c.height); gl.disable(gl.BLEND);
       prog.glass.use({ u_back: A.tex, u_cream: cream.tex, u_r: [w, h], u_unit: L.band.r * .85, u_fog: [L.ox + nose[0] * hD, L.oy + nose[1] * hD + hD * .10, hD * .19, fog * up], u_ray: [.12 + (px / w - .5) * -.10 + sc * .3, 0, 0], u_t: t }); prog.full.draw(); gl.enable(gl.BLEND);
     },
-    fail() { box.classList.add('still'); },
   });
   /* ---------- the visitor licks too ---------- */
   const spot = e => { const [x, y] = stage.at(e.clientX, e.clientY); return [x, y]; };

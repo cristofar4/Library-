@@ -11,7 +11,7 @@ export function nav() {
   let H = 72, small = false, W = 0, x0 = 0, ready = false, over = null, now = -1, blink = 2, last = '', offs = [], happy = 0, reach = 0;
 
   const measure = async () => {
-    small = innerWidth <= 1120; H = parseFloat(getComputedStyle(bar).getPropertyValue('--h')); const k = Math.min(2, devicePixelRatio || 1), r = bar.getBoundingClientRect(), t = track.getBoundingClientRect(); W = r.width; x0 = t.left - r.left; Object.assign(L2.style, { left: x0 + 'px', top: t.top - r.top + 'px', width: t.width + 'px', height: t.height + 'px' });
+    small = innerWidth <= 1200; H = parseFloat(getComputedStyle(bar).getPropertyValue('--h')); const k = Math.min(2, devicePixelRatio || 1), r = bar.getBoundingClientRect(), t = track.getBoundingClientRect(); W = r.width; x0 = t.left - r.left; Object.assign(L2.style, { left: x0 + 'px', top: t.top - r.top + 'px', width: t.width + 'px', height: t.height + 'px' });
     cv.width = (W + 40) * k; cv.height = (H + 34) * k; cv.style.width = W + 40 + 'px'; cv.style.height = H + 34 + 'px'; cv.style.transform = 'translate(-20px,-24px)'; await frank.size(H, k);
     const U = LEN * H, a0 = U * RUMP + 8, b = t.width - U * .43 - 4, wide = list.map(it => it.b.firstChild.offsetWidth);
     if (small) { const min = Math.min(118, t.width * .34), max = t.width - U - 2; list.forEach((it, i) => { it.E = lerp(min, max, i / list.length); it.w = wide[i]; }); }

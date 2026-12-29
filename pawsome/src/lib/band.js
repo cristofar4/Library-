@@ -3,7 +3,7 @@
 import { clamp } from './core.js';
 import { audio } from './play.js';
 
-let buf, bank, lag = 0, job, main, dry, hand;
+let buf, bank, lag = 0, job, main, dry, dogs, hand; const singing = [];
 const hz = n => 440 * 2 ** ((n - 69) / 12);
 /** decode the voices and build the room, once, after somebody asked for sound */
 export const band = () => job ??= (async () => {
@@ -11,7 +11,7 @@ export const band = () => job ??= (async () => {
   const B = await ac.decodeAudioData(u.buffer), d = B.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < .03) i++; lag = i / B.sampleRate - v.bark[0][2]; // every decoder adds its own bit of silence in front
   main = ac.createGain(); dry = ac.createGain(); main.connect(out); dry.connect(out);
   const n = Math.round(ac.sampleRate * .6), ir = ac.createBuffer(2, n, ac.sampleRate), room = ac.createConvolver(), wet = ac.createGain(); for (const c of [0, 1]) { const x = ir.getChannelData(c); for (let j = 0; j < n; j++) x[j] = (Math.random() * 2 - 1) * Math.exp(-j / n * 6) * Math.min(1, j / 300); }
-  room.buffer = ir; wet.gain.value = .20; main.connect(room); room.connect(wet).connect(out); buf = B; bank = v;
+  room.buffer = ir; wet.gain.value = .20; main.connect(room); room.connect(wet).connect(out); dogs = filter('highpass', 190, .7, main); buf = B; bank = v;
 })().catch(() => (job = null));
 export const volume = v => { if (main) { const t = audio().ac.currentTime; for (const g of [main, dry]) g.gain.setTargetAtTime(v, t, .08); } };
 
@@ -23,8 +23,11 @@ const air = (t, d, to) => { const s = audio().ac.createBufferSource(); s.buffer 
 /** dog i sings a note. rate: the speed of the record, dull: something is in his mouth */
 export function bark(i, note, t, { v = 1, howl = false, pan = 0, rate = 1, dull = 0 } = {}) {
   if (!buf) return; const { ac } = audio(), e = howl ? bank.howl.reduce((a, b) => (Math.abs(b[1] - note) < Math.abs(a[1] - note) ? b : a)) : bank.bark[i], s = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner?.();
-  s.buffer = buf; s.playbackRate.value = clamp(2 ** ((note - e[1]) / 12) * rate, .3, 4); g.gain.value = v * .95; s.connect(dull ? filter('lowpass', dull, .8, g) : g); if (p) { p.pan.value = clamp(pan, -1, 1) * .65; g.connect(p).connect(main); } else g.connect(main); s.start(t, Math.max(0, e[2] + lag - .003), e[3] + .02);
+  s.buffer = buf; s.playbackRate.value = clamp(2 ** ((note - e[1]) / 12) * rate, .3, 4); g.gain.value = v * .95; s.connect(dull ? filter('lowpass', dull, .8, g) : g); if (p) { p.pan.value = clamp(pan, -1, 1) * .65; g.connect(p).connect(dogs); } else g.connect(dogs);
+  const x = { s, k: 2 ** ((note - e[1]) / 12), from: t }; singing.push(x); s.onended = () => singing.splice(singing.indexOf(x), 1); s.start(t, Math.max(0, e[2] + lag - .003), e[3] + .02);
 }
+/** the record slows down or speeds up under a note that is still sounding: the note bends with it */
+export function bend(r) { if (!singing.length) return; const t = audio().ac.currentTime; for (const x of singing) if (x.from < t) x.s.playbackRate.setTargetAtTime(clamp(x.k * r, .06, 4), t, .025); }
 const kick = (t, r, v = .85) => { osc(t, 'sine', 165 * r, 47 * r, .085, .32, env(t, .002, .24, v, dry)); air(t, .02, filter('highpass', 2600, .7, env(t, .001, .012, v * .25, dry))); };
 const clap = (t, v = .34) => { for (const o of [0, .011, .022]) air(t + o, .16, filter('bandpass', 1750, .9, env(t + o, .001, o === .022 ? .11 : .010, v))); };
 const hat = (t, v = .10, d = .035) => air(t, d + .02, filter('highpass', 7600, .8, env(t, .001, d, v)));

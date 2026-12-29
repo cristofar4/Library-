@@ -1,6 +1,6 @@
 // Fetch, a film that does not stay in its frame. The page takes the colours along the film's edges, the ball flies out
 // over the page, the big letters dance on the beat, and Noodle runs along the bottom where other films have a bar.
-import { $, Spring, calm, clamp, ease, goTo, lerp, onSize, rand, smooth, tick, touch, view } from '../lib/core.js';
+import { $, Spring, calm, clamp, ease, goTo, lerp, onSize, rand, tick, view } from '../lib/core.js';
 import { fit } from '../lib/fit.js';
 import { buzz } from '../lib/play.js';
 import { reel } from '../data/fetch.js';
@@ -36,6 +36,7 @@ export function film() {
   }
   function load() { near = true; const t = v.currentTime || 0, src = `./film/fetch-${kind}.mp4`; if (v.getAttribute('src') === src) return; v.poster = `./film/poster-${kind}.webp`; v.preload = 'auto'; v.src = src; if (t) v.currentTime = t; if (inside) play(); }
   const play = () => { tap.classList.remove('stop'); v.play()?.catch(e => { if (e.name === 'NotAllowedError') tap.classList.add('stop'); }); }, frame = (now, m) => { if (!held) n = Math.round((m.mediaTime + clamp(now + 16.7 - m.expectedDisplayTime, 0, 34) / 1000) * 60) % ALL; v.requestVideoFrameCallback(frame); }, exact = 'requestVideoFrameCallback' in v; if (exact) v.requestVideoFrameCallback(frame);
+  let hid = false; document.addEventListener('visibilitychange', () => { if (document.hidden) { hid = !v.paused; v.pause(); } else if (hid && inside) play(); });
   const saver = navigator.connection?.saveData; new IntersectionObserver(([e]) => { if (e.isIntersecting && !near && !saver) load(); }, { rootMargin: '110% 0px' }).observe(sec);
   new IntersectionObserver(([e]) => { on = e.isIntersecting; if (!on) nav.classList.remove('away'); const now = e.intersectionRatio > .3; if (now === inside) return; inside = now; if (!near || (calm && !player)) return; if (inside && !tap.classList.contains('stop')) play(); else if (!inside) v.pause(); }, { threshold: [0, .3, .31] }).observe(pin);
 

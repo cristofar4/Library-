@@ -57,10 +57,10 @@ export function coffee() {
     ls.forEach((l, k) => { const to = l.style.transform; l.animate([{ transform: `translateY(${from > 0 ? 105 : -105}%) ${to}` }, { transform: to }], { duration: 720, delay: 60 + 34 * k, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }); });
   }
   onSize(() => {
-    const w = box.clientWidth, h = box.clientHeight, small = w <= 820; if (!w) return; const tight = small && h < 700; Object.assign(L, { w, h, small, edge: small ? 10 : w * .025 });
+    const w = box.clientWidth, h = box.clientHeight, small = innerWidth <= 820 || innerWidth <= innerHeight; if (!w) return; const tight = small && h < 700; Object.assign(L, { w, h, small, edge: small ? 10 : w * .025 });
     // the shelf: where the cup stands and how big one cup pixel is
     const base = small ? h - (tight ? 192 : 205) : h - 58, room = base - (small ? (tight ? 112 : 134) : 58); L.s = Math.min(room / 1160, small ? w / 700 : w / 1500); L.cx = w / 2; L.base = base; L.cy = base - 700 * L.s; L.step = small ? w * .70 : Math.min(w * .197, 300 * L.s + 200); L.far = small ? .52 : .46;
-    if (small) { L.wy = tight ? 130 : 146; L.gap = 10; L.rh = clamp((base - 46 - L.wy - L.gap) / 2, 90, 200); } else { L.wy = 98; L.rh = Math.max(220, h * .50); L.gap = 0; }
+    if (small) { L.wy = tight ? 130 : 146; L.gap = 10; L.rh = clamp((base - 46 - L.wy - L.gap) / 2, 90, Math.max(200, w * .34)); } else { L.wy = 98; L.rh = Math.max(220, h * .50); L.gap = 0; }
     if (cur >= 0) poster(cur); where();
   });
   document.fonts?.load('1000 100px Head').then(() => { if (cur >= 0) poster(cur); T.fresh = true; });

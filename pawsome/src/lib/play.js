@@ -1,5 +1,5 @@
 // Things every scene shares: a message bus, sounds made on the spot (no audio files), and treats.
-import { $, clamp, clock, ease, el, pointer, rand, tick, tween } from './core.js';
+import { $, el, pointer, rand, tween } from './core.js';
 
 const hear = {}; export const bus = { on: (n, f) => ((hear[n] ??= []).push(f), f), emit: (n, v) => (hear[n] || []).forEach(f => f(v)) };
 export const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem('pawsome.' + k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('pawsome.' + k, JSON.stringify(v)); } catch { /* private mode */ } } };

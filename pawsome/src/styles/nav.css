@@ -14,7 +14,7 @@
 .menu { position: fixed; inset: 0; z-index: 60; background: linear-gradient(#2d8bff, #69bbff 52%, #cfeaff); opacity: 0; transition: opacity .3s; overscroll-behavior: contain; } .menu.open { opacity: 1; } .menu canvas { position: absolute; left: 0; top: 0; pointer-events: none; }
 .menu li { position: absolute; left: 0; right: 0; } .menu li a { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 800 var(--fs, 30px)/1 var(--head); letter-spacing: -.01em; color: #fff8ee; text-decoration: none; text-shadow: 0 2px 5px #2a120599; opacity: 0; scale: .7; transition: opacity .25s, scale .5s var(--back); } .menu li.in a { opacity: 1; scale: 1; } .menu li a[aria-current] { color: var(--ball); }
 .menu-t { position: absolute; left: 20px; top: 20px; color: #fff; font-weight: 600; line-height: 1.25; font-size: 15px; } #shut { position: absolute; right: 16px; top: 16px; width: 50px; height: 50px; background: #fff; } #shut svg { stroke-width: 2.600; }
-@media (max-width: 1120px) {
+@media (max-width: 1200px) {
   .nav { --h: 64px; width: calc(100vw - 24px); top: 8px; } .nav-pill { inset: 17px 0 2px; padding: 0 3px 0 10px; } .logo, .nav-r .btn, #sound, .purse { display: none; } #burger { display: grid; } .track { margin: 0; } #labels { opacity: 0; pointer-events: none; } #labels2 { clip-path: none; } #labels2 li { opacity: 0; transition: opacity .25s; } #labels2 li.now { opacity: 1; } #labels2 span { font-size: 15px; }
 }
 .nav.away { translate: -50% -130%; }

@@ -1,6 +1,6 @@
 // Eau de Toilette: a perfume advert for noses. The smoke is a real little fluid, so you can stir it, and she breathes it in.
 // The bottle is baked glass: two maps say where each ray of light ends up, so whatever is behind it bends through it.
-import { $, $$, Spring, Stage, calm, clamp, clock, damp, ease, el, lerp, pointer, rand, seen, smooth, touch, tween, view } from '../lib/core.js';
+import { $, $$, Spring, Stage, calm, clamp, clock, damp, el, lerp, pointer, rand, seen, smooth, touch, view } from '../lib/core.js';
 import { FULL, full, image, place, program, target, texture } from '../lib/gl.js';
 import { Dog } from '../lib/dog.js';
 import { Smoke } from '../lib/smoke.js';
