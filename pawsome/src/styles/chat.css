@@ -1,5 +1,5 @@
 .chat { padding: clamp(118px, 11vw, 168px) 0 calc(var(--r) + 72px); user-select: none; -webkit-user-select: none; }
-.chat-head { position: relative; z-index: 3; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 20px 40px; margin: 0 auto; padding: 0 var(--pad); pointer-events: none; } .chat-head .lead { max-width: 20em; }
+.chat-head { position: relative; z-index: 3; display: grid; gap: 18px; margin: 0 auto; padding: 0 var(--pad); pointer-events: none; } .chat-head .lead { max-width: 20em; }
 .chat-stage { position: relative; height: 900px; margin-top: 10px; } .wall { position: absolute; inset: 0; perspective: 1800px; } .tilt { position: absolute; left: 50%; top: 50%; width: 1622px; margin-left: -811px; height: 0; display: flex; align-items: center; gap: 22px; transform: rotate(-24deg); will-change: transform; } .col { flex: 0 0 306px; display: grid; gap: 22px; will-change: transform; }
 
 /* a portrait on studio paper */
