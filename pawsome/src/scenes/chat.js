@@ -13,7 +13,7 @@ const bars = n => Array.from({ length: n }, (_, i) => `<i style="--h:${(24 + 70 
 
 export function chat() {
   const sec = $('#chat'), stage = $('#chat-stage'), wall = $('#wall'), tilt = $('.tilt', wall), cols = $$('.col', wall), phone = $('#phone'), log = $('#log'), form = $('#c-form'), inp = $('#c-in'), who = $('#c-who'), note = $('#c-note'), tips = $('#tips');
-  let on = false, small = false, W = 1, H = 1, K = 1, mids = [], q = [], busy = false, last = 'olive', next = 6, rest = 1.6, mood = '', moodT = 0, kick = 0, met = ''; const subtitle = who.textContent, n = {};
+  let on = false, small = false, W = 1, H = 1, K = 1, mids = [], q = [], busy = false, last = 'olive', next = 2, part = [], rest = 1.6, quiet = 0, mood = '', moodT = 0, kick = 0, met = ''; const subtitle = who.textContent, n = {};
 
   const said = [['doug', 'Morning. Who was that in the edit?'], ['tank', 'Which part.'], ['doug', 'The part where somebody runs behind the sofa.'], ['tank', 'Dark in there. Could be anyone.'], ['radar', 'I HEARD THE CHAIN, TANK']], guest = {}; let call = null, waiting = 0;
   /* ---------- messages ---------- */
@@ -28,9 +28,9 @@ export function chat() {
   async function pump() {
     if (busy) return; busy = true;
     while (q.length) { const [w, text, fast, o] = q.shift(), id = q.id; if (!on) await wait(400); if (w && !fast) { typing(w); await wait(calm ? 200 : Math.min(1700, 420 + text.length * 26)); } else await wait(fast ? rand(110, 260) : 520); if (id !== q.id) { $('.wait', log)?.remove(); continue; } add(w, text, o); who.textContent = subtitle; }
-    who.textContent = subtitle; busy = false; rest = rand(2.4, 5);
+    who.textContent = subtitle; busy = false; rest = part.length ? rand(.5, 1.8) : rand(5, 9); if (performance.now() < quiet) quiet = performance.now() + 15e3;
   }
-  const push = (list, fast) => { for (const l of list) q.push([l[0], l[1], fast, l[2]]); pump(); }, clear = () => { q.length = 0; q.id = (q.id || 0) + 1; };
+  const push = (list, fast) => { for (const l of list) q.push([l[0], l[1], fast, l[2]]); pump(); }, clear = () => { q.length = 0; q.id = (q.id || 0) + 1; part = []; quiet = performance.now() + 20e3; };
   // the visitor writes: moods and facts come from the dogs' own brain at once, everything else is worth thinking about
   function send(text) {
     text = text.trim().slice(0, 240); if (!text) return ''; call?.abort(); call = null; clear(); add('you', text); inp.value = ''; buzz(8); used(text); const r = reply(text, guest); if (r.mood) setTimeout(() => feel(r.mood), 380);
@@ -86,7 +86,7 @@ export function chat() {
     ang.step(dt); out.step(dt); const px = !touch && t - pointer.at < 6 ? (pointer.x / view.w - .5) : 0, py = !touch && t - pointer.at < 6 ? (pointer.y / view.h - .5) : 0; rx.to = -py * 5; ry.to = px * 6; rx.step(dt); ry.step(dt);
     if (!calm) { tilt.style.transform = `rotateX(${rx.x.toFixed(2)}deg) rotateY(${ry.x.toFixed(2)}deg) scale(${K.toFixed(3)}) rotate(${(-24 + ang.x * 6).toFixed(3)}deg)`; cols.forEach((c, i) => { const s = Y[i]; s.step(dt); c.style.transform = `translateY(${(mids[i] + p * (i % 2 ? 190 : -190) + s.x).toFixed(1)}px)`; }); } else { tilt.style.transform = `scale(${K}) rotate(-24deg)`; cols.forEach((c, i) => { c.style.transform = `translateY(${mids[i]}px)`; }); }
     const o = out.x, sh = mood === 'mad' ? Math.sin(t * 46) * 2.2 : 0; phone.style.transform = small ? `translateY(${((1 - o) * 70).toFixed(1)}px) rotate(${((1 - o) * -10 + sh * .3).toFixed(2)}deg)` : `translate(${sh.toFixed(1)}px,-50%) translateY(${((1 - o) * 60).toFixed(1)}px) rotate(${((1 - o) * -24 + sh * .25).toFixed(2)}deg) scale(${(.74 + .26 * o).toFixed(3)})`;
-    if (!busy && !q.length && !waiting && !document.hidden && o > .7) { rest -= dt; if (rest < 0 && !(document.activeElement === inp && inp.value)) { const l = idle[next++ % idle.length]; push([l]); } }
+    if (!busy && !q.length && !waiting && !document.hidden && o > .7 && performance.now() > quiet) { rest -= dt; if (rest < 0 && !(document.activeElement === inp && inp.value)) { if (!part.length) part = idle[next++ % idle.length].slice(); push([part.shift()]); } }
   });
   return { send, feel, add, get busy() { return busy; } };
 }

@@ -52,7 +52,16 @@ Plain JavaScript and WebGL2, built with Vite. The only library in the page is Le
 - Without scripts, or without WebGL, the text and links still work and each scene is a still picture.
 - Your dog's name, your progress and any photo you add stay in your own browser.
 
-`tools` holds the script that prepared the font.
+`tools` holds the script that prepared the font, and `tools/edit` holds the source of the edit. `src/film.js` in there is the film scene by scene, `audio/score.py` is its music. To make it again you need ffmpeg, Playwright, and Python with numpy and scipy:
+
+```
+cd tools/edit
+python3 audio/score.py                      # the music
+node server.mjs &                           # hands the pictures to the browser and the frames to ffmpeg
+node still.cjs look.png p .5 4 32.6 54.4    # look at single beats first (p = upright, l = wide)
+node render.cjs p 1 60 30 2                 # the whole film, about 40 minutes on four cores
+bash final.sh p                             # joins it, makes the file for the page, the teaser and the poster
+```
 
 ## Photos and font
 
