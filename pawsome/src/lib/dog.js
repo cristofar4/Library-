@@ -24,19 +24,19 @@ const FS = `
 in vec2 v; in vec2 v_p; in float v_l; out vec4 o;
 uniform sampler2D u_tex; uniform sampler2D u_rip; uniform float u_ripped; uniform vec3 u_open; uniform vec4 u_eye[2]; uniform vec4 u_look; uniform vec4 u_lids; uniform vec2 u_blink; uniform vec4 u_flat; uniform float u_soft; uniform float u_a; uniform vec4 u_wash; uniform vec4 u_fade; uniform float u_light; uniform float u_cut;
 void main(){
-  if(u_flat.a>0.){ float a=0.; for(int i=0;i<8;i++){ float f=float(i)*2.399; vec2 q=v+vec2(cos(f),sin(f)*1.2)*.0072*exp2(u_soft*.5)*sqrt(float(i)+.5)*.42,e=min(q,vec2(1.-q.x,1.-q.y+u_cut)); a+=texture(u_tex,q,u_soft-1.4).a*smoothstep(-.012,.004,min(e.x,e.y)); } a*=.125; o=vec4(u_flat.rgb,1.)*a*u_flat.a*u_a; return; }
+  float f=u_fade.z>0.?1.-smoothstep(u_fade.x,u_fade.y,v.y):1.;
+  if(u_flat.a>0.){ float a=0.; for(int i=0;i<8;i++){ float h=float(i)*2.399; vec2 q=v+vec2(cos(h),sin(h)*1.2)*.0072*exp2(u_soft*.5)*sqrt(float(i)+.5)*.42,e=min(q,vec2(1.-q.x,1.-q.y+u_cut)); a+=texture(u_tex,q,u_soft-1.4).a*smoothstep(-.012,.004,min(e.x,e.y)); } a*=.125; o=vec4(u_flat.rgb,1.)*a*u_flat.a*u_a*f; return; }
   vec4 c=texture(u_tex,v); vec2 rim=min(v,vec2(1.-v.x,1.-v.y+u_cut)); c*=smoothstep(-.003,.002,min(rim.x,rim.y));
   for(int i=0;i<2;i++){
     vec4 e=u_eye[i]; if(e.z<=0.) continue; vec2 d=(v-e.xy)/e.zw; float r=length(d); if(r>2.1) continue;
     vec2 g=(i==0?u_look.xy:u_look.zw); float k=1.-smoothstep(.45,1.15,r); c=texture(u_tex,v-g*e.zw*k);
     float b=u_blink[i]; if(b>.002){
-      float L=mix(-1.25,.42+.36*(1.-d.x*d.x),b), m=(1.-smoothstep(.95,1.3,abs(d.x)))*smoothstep(-1.75,-1.15,d.y)*(1.-smoothstep(L-.09,L+.05,d.y));
+      float L=mix(-1.25,.42+.36*(1.-d.x*d.x),b), m=(1.-smoothstep(1.02,1.34,length(d*vec2(.94,d.y<0.?.86:.94))))*(1.-smoothstep(L-.09,L+.05,d.y));
       vec4 s=texture(u_tex,e.xy+e.zw*((i==0?u_lids.xy:u_lids.zw)+vec2(d.x*1.02,-(L-d.y)*.42))); s.rgb*=1.-.6*exp(-pow((L-d.y)/.17,2.))-.12*smoothstep(1.2,0.,L-d.y); c=mix(c,s,m);
     }
   }
   c.rgb=mix(c.rgb,u_wash.rgb*c.a,u_wash.a)*u_light;
   if(u_ripped>.5){ vec3 m=texture(u_rip,v).rgb; float s=m.r+m.g+m.b; c*=v_l<.5?1.-smoothstep(.965,1.,s)*dot(m,u_open)/max(s,.001):v_l<1.5?m.r:v_l<2.5?m.g:m.b; }
-  float f=u_fade.z>0.?1.-smoothstep(u_fade.x,u_fade.y,v.y):1.;
   o=c*u_a*f;
 }`;
 const ID = [0, 0, 1, 1], programs = new WeakMap();
