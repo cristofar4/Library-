@@ -16,7 +16,7 @@ const PICS = [
 const SETS = [[3, 4], [4, 6], [6, 8]], AR = .75, dpr = Math.min(2, devicePixelRatio || 1);
 
 export function puzzle() {
-  const box = $('#puzzle'), cv = $('#c-puz'), x = cv.getContext('2d'), say = $('#puz-say');
+  const box = $('#puzzle'), cv = $('#c-puz'), x = cv.getContext('2d'), say = $('#puz-say'), hands = $('#puz-hands'), table = $('#puz-table');
   let W = 0, H = 0, small = false, B = {}, pic = PICS[0], set = 0, P = [], art = null, plate = null, wood = null, held = null, on = false, dirty = 2, state = 'play', t0 = 0, secs = 0, hint = null, dust = [], glow = 0, alive = 0, sweep = -1, pick0 = { x: 0, y: 0 };
   const me = new Spring(0, 60, 11), tiltS = new Spring(0, 80, 9), pop = new Spring(1, 70, 9); let chew = 0, stolen = null, pickles, hero, heroName = '', near = 0;
 
@@ -41,7 +41,7 @@ export function puzzle() {
       Z[i + ',' + (j + 1)] ? reverse(Z[i + ',' + (j + 1)], w, D).C(c) : c.L(w); V[i + ',' + j] ? reverse(V[i + ',' + j], h, D).C(d) : d.L(h); p.closePath();
       P.push({ i, j, w, h, D, path: p, u: (i + .5) * w, v: (j + .5) * h, X: new Spring(0, 260, 26), Y: new Spring(0, 260, 26), A: new Spring(0, 170, 17), Z: new Spring(0, 230, 15), in: false, lag: 0, kick: 0 });
     }
-    P.forEach(carve); dirty = 3;
+    P.forEach(carve); P.forEach(q => { q.el = el('i'); q.el.style.cssText = `width:${q.w * 1.12}px;height:${q.h * 1.12}px;margin:${-q.h * .56}px 0 0 ${-q.w * .56}px`; }); dirty = 3;
   }
   function carve(q) { // one piece: thickness, print, grain, scorched edge, light from the top left
     const m = Math.ceil(q.D * .34 + 12), w = q.w + m * 2, h = q.h + m * 2, T = small ? 3.5 : 5, c = el('canvas'), s = el('canvas'); c.width = s.width = Math.ceil(w * dpr); c.height = s.height = Math.ceil(h * dpr); q.m = m; const g = c.getContext('2d');
@@ -69,26 +69,29 @@ export function puzzle() {
   /* ---------- lay everything out ---------- */
   function size() {
     W = box.clientWidth; H = box.clientHeight; small = W < 900; cv.width = W * dpr; cv.height = H * dpr; const f = small ? 17 : 26;
-    if (small) { const top = $('.puz-head').offsetHeight + f + 16, h = Math.min((W - 40 - f * 2) / AR, H - top - f - 14 - 224 - 92, 620), w = h * AR; B = { w, h, x: (W - w) / 2, y: top, f }; }
-    else { const h = Math.min(H - 268, 640), w = h * AR; B = { w, h, x: W * .515 - w / 2, y: 122 + (H - 268 - h) / 2, f }; }
+    if (small) { const top = $('.puz-head').offsetHeight + f + 16, h = Math.min((W - 40 - f * 2) / AR, H - top - f - 14 - 224 - 120, 620), w = h * AR; B = { w, h, x: (W - w) / 2, y: top, f }; }
+    else { const h = Math.min(H - 284, 640), w = h * AR; B = { w, h, x: W * .515 - w / 2, y: 122 + (H - 284 - h) / 2, f }; }
     return compose().then(() => { cut(); board(); scatter(true); });
   }
-  const zones = () => small ? [[10, B.y + B.h + B.f + 16, W - 76, H - (B.y + B.h + B.f + 16) - 88]] : [[B.x + B.w + B.f + 26, 110, W - (B.x + B.w + B.f + 26) - Math.max(24, W * .035), H - 200], [Math.max(24, W * .04), H * .60, B.x - B.f - 26 - Math.max(24, W * .04), H * .40 - 100]];
+  // A finger on a loose piece must never scroll the page. Phones only take touch-action's word for that, so every
+  // loose piece has an invisible handle that follows it around.
+  const grip = q => { q.el.style.transform = `translate(${q.X.x.toFixed(1)}px,${q.Y.x.toFixed(1)}px) rotate(${q.A.x.toFixed(3)}rad)`; };
+  const zones = () => small ? [[10, B.y + B.h + B.f + 16, W - 76, H - (B.y + B.h + B.f + 16) - 116]] : [[B.x + B.w + B.f + 26, 110, W - (B.x + B.w + B.f + 26) - Math.max(24, W * .035), H - 200], [Math.max(24, W * .04), H * .60, B.x - B.f - 26 - Math.max(24, W * .04), H * .40 - 100]];
   function scatter(now) {
     const Z = zones(), area = Z.map(z => z[2] * z[3]), sum = area.reduce((a, b) => a + b), order = P.map((_, i) => i).sort(() => Math.random() - .5); let k = 0; const N = P.length;
     // the piece Pickles fancies: somewhere in the middle, never a corner
     const inner = P.filter(q => q.i && q.j && q.i < SETS[set][0] - 1 && q.j < SETS[set][1] - 1); stolen = pick(inner.length ? inner : P);
     Z.forEach((z, zi) => { const n = zi === Z.length - 1 ? N - k : Math.round(N * area[zi] / sum), cols = Math.max(1, Math.round(Math.sqrt(n * z[2] / z[3]))), rows = Math.ceil(n / cols); for (let i = 0; i < n; i++) { const q = P[order[k++]], cw = z[2] / cols, rh = z[3] / rows, qx = z[0] + cw * (i % cols + .5) + rand(-.16, .16) * cw, qy = z[1] + rh * (((i / cols) | 0) + .5) + rand(-.14, .14) * rh, X = clamp(qx, z[0] + q.w * .5, z[0] + z[2] - q.w * .5), Y = clamp(qy, z[1] + q.h * .5, z[1] + z[3] - q.h * .5), a = rand(-.5, .5); q.in = false; q.gone = q === stolen; q.home = [X, Y, a]; if (now && !on) { q.X.set(X); q.Y.set(Y); q.A.set(a); } else { q.X.to = X; q.Y.to = Y; q.A.to = a; if (now) { q.X.set(B.x + q.u); q.Y.set(B.y + q.v); q.A.set(0); q.X.to = X; q.Y.to = Y; q.A.to = a; q.Z.v = 14; } } } });
-    state = 'play'; alive = 0; sweep = -1; pop.set(1); glow = 0; secs = 0; t0 = 0; hint = null; me.to = 1; stolen.gone = true; tell(''); count(); dirty = 3;
+    state = 'play'; alive = 0; sweep = -1; pop.set(1); glow = 0; secs = 0; t0 = 0; $('#puz-t').textContent = '0:00'; hint = null; me.to = 1; stolen.gone = true; hands.replaceChildren(...P.filter(q => !q.gone).map(q => (grip(q), q.el))); tell(''); count(); dirty = 3;
   }
   const left = () => P.filter(q => !q.in).length;
   const count = () => { const n = left(); $('#puz-left').textContent = n ? `${n} to go` : 'done'; };
 
   /* ---------- draw ---------- */
-  const show = (q, lift = q.Z.x) => { const z = Math.max(-.2, lift), s = 1 + z * .055, a = q.A.x, cx = q.X.x, cy = q.Y.x - z * 9, w = q.w + q.m * 2, h = q.h + q.m * 2; if (!q.in || z > .03) { x.save(); x.globalAlpha = q.in ? clamp(z * 1.4, 0, .4) : .40; x.translate(q.X.x + 2 + z * 9, q.Y.x + 5 + z * 20); x.rotate(a); x.scale(s, s); x.drawImage(q.s, -w / 2, -h / 2, w, h); x.restore(); } x.save(); x.translate(cx, cy); x.rotate(a); x.scale(s, s); x.drawImage(q.c, -w / 2, -h / 2, w, h); if (hint?.q === q) { x.globalAlpha = .5 + .5 * Math.sin(clock.t * 7); x.lineWidth = 4; x.strokeStyle = '#e3f740'; x.stroke(q.path); } x.restore(); };
+  const show = (q, lift = q.Z.x) => { const z = Math.max(-.2, lift), s = 1 + z * .055, a = q.A.x, cx = q.X.x, cy = q.Y.x - z * 9, w = q.w + q.m * 2, h = q.h + q.m * 2; if (!q.in || z > .03) { x.save(); x.globalAlpha = q.in ? clamp(z * 1.4, 0, .4) : .40; x.translate(q.X.x + 2 + z * 9, q.Y.x + 5 + z * 20); x.rotate(a); x.scale(s, s); x.drawImage(q.s, -w / 2, -h / 2, w, h); x.restore(); } x.save(); x.translate(cx, cy); x.rotate(a); x.scale(s, s); x.drawImage(q.c, -w / 2, -h / 2, w, h); if (hint?.q === q) { x.globalAlpha = .7 + .3 * Math.sin(clock.t * 7); x.lineWidth = 4; x.strokeStyle = '#e3f740'; x.stroke(q.path); } x.restore(); };
   function draw(dt, t) {
     x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H); if (!plate) return; x.drawImage(plate.c, B.x + plate.x, B.y + plate.y, plate.w, plate.h);
-    if (hint && !hint.q.in) { x.save(); x.translate(B.x + hint.q.u, B.y + hint.q.v); x.globalAlpha = .35 + .3 * Math.sin(t * 7); x.fillStyle = '#e3f740'; x.fill(hint.q.path); x.restore(); }
+    if (hint && !hint.q.in) { x.save(); x.translate(B.x + hint.q.u, B.y + hint.q.v); x.globalAlpha = .55 + .25 * Math.sin(t * 7); x.fillStyle = '#e3f740'; x.fill(hint.q.path); x.restore(); }
     for (const q of P) if (q.in && !q.gone) show(q);
     if (state === 'live' || sweep >= 0) { // seams close, the painted backdrop takes over, light runs across
       x.save(); x.beginPath(); x.rect(B.x, B.y, B.w, B.h); x.clip(); x.globalAlpha = clamp(alive); x.save(); x.translate(B.x, B.y); paintBack(x, B.w, B.h); if (!st.ready) paintDog(x, B.h); x.restore(); x.globalAlpha = 1;
@@ -103,7 +106,7 @@ export function puzzle() {
   tick((dt, t) => {
     if (!on || !P.length) return; let move = dust.length > 0 || !!held || !!hint || sweep >= 0 || state === 'live' && alive < 1;
     if (t0 && state === 'play') { const s = Math.floor((secs += dt)); if (s !== t0.s) { t0.s = s; $('#puz-t').textContent = `${(s / 60) | 0}:${String(s % 60).padStart(2, '0')}`; } }
-    for (const q of P) { if (q.gone) continue; if (q.lag > 0 && (q.lag -= dt) <= 0) q.Z.v += q.kick; if (Math.abs(q.X.v) + Math.abs(q.Y.v) + Math.abs(q.Z.v) * 40 + Math.abs(q.A.v) * 60 + Math.abs(q.X.to - q.X.x) + Math.abs(q.Y.to - q.Y.x) > .25 || q.lag > 0 || Math.abs(q.Z.x - q.Z.to) > .01) { q.X.step(dt); q.Y.step(dt); q.A.step(dt); q.Z.step(dt); move = true; } }
+    for (const q of P) { if (q.gone) continue; if (q.lag > 0 && (q.lag -= dt) <= 0) q.Z.v += q.kick; if (Math.abs(q.X.v) + Math.abs(q.Y.v) + Math.abs(q.Z.v) * 40 + Math.abs(q.A.v) * 60 + Math.abs(q.X.to - q.X.x) + Math.abs(q.Y.to - q.Y.x) > .25 || q.lag > 0 || Math.abs(q.Z.x - q.Z.to) > .01) { q.X.step(dt); q.Y.step(dt); q.A.step(dt); q.Z.step(dt); if (!q.in && q !== held) grip(q); move = true; } }
     if (held) { held.A.to = clamp(held.X.v * .00035, -.25, .25); near = Math.hypot(held.X.x - B.x - held.u, held.Y.x - B.y - held.v); if (near < held.D * .17) drop(true); }
     dust = dust.filter(d => ((d.t += dt * 1.5), (d.vy += 260 * dt), (d.x += d.vx * dt), (d.y += d.vy * dt), d.t < 1));
     if (move) dirty = 2; if (dirty > 0) { dirty--; draw(dt, t); }
@@ -112,13 +115,12 @@ export function puzzle() {
   /* ---------- hands ---------- */
   const hit = (px, py) => { for (let i = P.length - 1; i >= 0; i--) { const q = P[i]; if (q.in || q.gone) continue; const dx = px - q.X.x, dy = py - q.Y.x, c = Math.cos(-q.A.x), s = Math.sin(-q.A.x), u = c * dx - s * dy, v = s * dx + c * dy; if (Math.abs(u) < q.w * .56 && Math.abs(v) < q.h * .56) return q; } };
   const at = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  cv.addEventListener('touchstart', e => { const r = cv.getBoundingClientRect(), o = e.changedTouches[0]; if (state !== 'live' && hit(o.clientX - r.left, o.clientY - r.top)) e.preventDefault(); }, { passive: false });
-  cv.addEventListener('pointerdown', e => { const [px, py] = at(e); if (state === 'live') { if (px > B.x && px < B.x + B.w && py > B.y - 60 && py < B.y + B.h) pet(); return; } const q = hit(px, py); if (!q) return; held = q; P.splice(P.indexOf(q), 1); P.push(q); cv.setPointerCapture(e.pointerId); q.off = [q.X.x - px, q.Y.x - py - (e.pointerType === 'touch' ? q.h * .42 : 0)]; q.X.k = q.Y.k = 620; q.X.c = q.Y.c = 44; q.X.to = px + q.off[0]; q.Y.to = py + q.off[1]; q.Z.to = 1; if (!t0) t0 = { s: -1 }; hint = null; sound('step'); buzz(6); });
-  cv.addEventListener('pointermove', e => { const [px, py] = at(e); if (held) { held.X.to = clamp(px + held.off[0], 10, W - 10); held.Y.to = clamp(py + held.off[1], 10, H - 10); } else if (!touch) cv.style.cursor = state === 'live' || hit(px, py) ? 'grab' : ''; });
+  table.addEventListener('pointerdown', e => { const [px, py] = at(e); if (state === 'live') { if (px > B.x && px < B.x + B.w && py > B.y - 60 && py < B.y + B.h) pet(); return; } const q = hit(px, py); if (!q) return; held = q; P.splice(P.indexOf(q), 1); P.push(q); table.setPointerCapture(e.pointerId); q.off = [q.X.x - px, q.Y.x - py - (e.pointerType === 'touch' ? q.h * .42 : 0)]; q.X.k = q.Y.k = 620; q.X.c = q.Y.c = 44; q.X.to = px + q.off[0]; q.Y.to = py + q.off[1]; q.Z.to = 1; if (!t0) t0 = { s: -1 }; hint = null; sound('step'); buzz(6); });
+  table.addEventListener('pointermove', e => { const [px, py] = at(e); if (held) { held.X.to = clamp(px + held.off[0], 10, W - 10); held.Y.to = clamp(py + held.off[1], 10, H - 10); } else if (!touch) cv.style.cursor = state === 'live' ? 'grab' : ''; });
   const drop = snapped => { const q = held; if (!q) return; held = null; q.X.k = q.Y.k = 260; q.X.c = q.Y.c = 26; q.Z.to = 0; if (snapped || Math.hypot(q.X.x - B.x - q.u, q.Y.x - B.y - q.v) < q.D * .42) fit(q); else sound('step'); };
-  cv.addEventListener('pointerup', () => drop()); cv.addEventListener('pointercancel', () => drop());
+  table.addEventListener('pointerup', () => drop()); table.addEventListener('pointercancel', () => drop());
   function fit(q) {
-    q.in = true; q.X.to = B.x + q.u; q.Y.to = B.y + q.v; q.A.to = 0; q.X.k = q.Y.k = 520; q.X.c = q.Y.c = 34; q.A.k = 420; q.A.c = 30; q.Z.to = 0; sound('tock'); buzz(14); saw(q.X.to, q.Y.to); P.splice(P.indexOf(q), 1); P.unshift(q); hint = null;
+    q.in = true; q.el.remove(); q.X.to = B.x + q.u; q.Y.to = B.y + q.v; q.A.to = 0; q.X.k = q.Y.k = 520; q.X.c = q.Y.c = 34; q.A.k = 420; q.A.c = 30; q.Z.to = 0; sound('tock'); buzz(14); saw(q.X.to, q.Y.to); P.splice(P.indexOf(q), 1); P.unshift(q); hint = null;
     for (const o of P) if (o.in && o !== q) { const d = Math.hypot(o.u - q.u, o.v - q.v); o.lag = .03 + d * .0011; o.kick = 5.5 * Math.exp(-d / (B.w * .55)); } // the whole picture shivers
     count(); const n = left(); if (n === 1 && q !== stolen) gulp(); else if (!n) solved();
   }
@@ -127,7 +129,7 @@ export function puzzle() {
   const tell = (html, btn, fn) => { const b = say.querySelector('button'); say.classList.toggle('show', !!html); if (html) say.querySelector('p').innerHTML = html; b.hidden = !btn; if (btn) { b.innerHTML = btn; b.onclick = fn; } };
   const mouth = () => { const r = box.getBoundingClientRect(), [px, py] = seat.now(.42, .42); return [r.left + px, r.top + py]; };
   async function gulp() { state = 'stolen'; await wait(650); chew = 1.6; me.to = 1.25; sound('crunch'); await wait(500); tell('One piece is missing.<br>Don&rsquo;t look at me. It smelled like&nbsp;biscuit.', '<i class="bone"></i>Swap it for a treat', swap); say.querySelector('button').focus({ preventScroll: true }); }
-  async function swap() { if (state !== 'stolen') return; state = 'swap'; say.querySelector('button').hidden = true; await treat(mouth, () => { chew = 1.1; }, undefined, .9); tell('Fine.'); await wait(900); tiltS.v = -9; sound('pop'); const [mx, my] = seat.now(.42, .40), q = stolen; q.gone = false; q.X.set(mx); q.Y.set(my); q.A.set(1.5); q.A.v = 14; q.Z.set(.2); q.Z.v = 9; const [hx, hy] = small ? [W * .42, zones()[0][1] + zones()[0][3] * .45] : [B.x + B.w + B.f + 150, H * .44]; q.X.to = hx; q.Y.to = hy; q.A.to = .2; saw(mx, my, 10, 160); state = 'play'; me.to = 1; await wait(700); tell('It&rsquo;s a bit wet.'); wait(2600).then(() => { if (state === 'play') tell(''); }); }
+  async function swap() { if (state !== 'stolen') return; state = 'swap'; say.querySelector('button').hidden = true; await treat(mouth, () => { chew = 1.1; }, undefined, .9); tell('Fine.'); await wait(900); tiltS.v = -9; sound('pop'); const [mx, my] = seat.now(.42, .40), q = stolen; q.gone = false; hands.append(q.el); q.X.set(mx); q.Y.set(my); q.A.set(1.5); q.A.v = 14; q.Z.set(.2); q.Z.v = 9; const [hx, hy] = small ? [W * .42, zones()[0][1] + zones()[0][3] * .45] : [B.x + B.w + B.f + 150, H * .44]; q.X.to = hx; q.Y.to = hy; q.A.to = .2; saw(mx, my, 10, 160); state = 'play'; me.to = 1; await wait(700); tell('It&rsquo;s a bit wet.'); wait(2600).then(() => { if (state === 'play') tell(''); }); }
 
   /* ---------- done ---------- */
   async function solved() {
@@ -151,9 +153,9 @@ export function puzzle() {
         gl.scissor(B.x * K, this.c.height - (B.y + B.h) * K, B.w * K, (B.h + (pop.x - 1) * 1200) * K); hero.draw(place(W, H, heroAt.x + 12, heroAt.y + 18, heroAt.h), { flat: [.05, .08, .2, .34 * alive], soft: 4 }); hero.draw(place(W, H, heroAt.x, heroAt.y, heroAt.h), { a: alive }); gl.disable(gl.SCISSOR_TEST);
       }
       // Pickles leans in from the side and watches your hands
-      seat.h = small ? 190 : clamp(H * .40, 260, 380); const w = seat.h * pickles.asp, up = me.x; seat.x = small ? W - w * .80 : W - w * .90; seat.y = H - (small ? 78 : 0) - seat.h * (.80 * up) + (small ? 26 : 0); const tx = held ? held.X.x : px, ty = held ? held.Y.x : py, r = tiltS.x * .1; chew = Math.max(0, chew - dt); const c = chew ? Math.sin(t * 17) : 0; pickles.j.cheek.sx = 1 + (chew ? .07 + .05 * Math.sin(t * 8.5) : 0); pickles.j.cheek.sy = 1 + c * .03;
+      seat.h = small ? 190 : clamp(H * .40, 260, 380); const w = seat.h * pickles.asp, up = me.x; seat.x = small ? W - w * .80 : W - w * .90; seat.y = H - (small ? 106 : 0) - seat.h * (.80 * up) + (small ? 26 : 0); const tx = held ? held.X.x : px, ty = held ? held.Y.x : py, r = tiltS.x * .1; chew = Math.max(0, chew - dt); const c = chew ? Math.sin(t * 17) : 0; pickles.j.cheek.sx = 1 + (chew ? .07 + .05 * Math.sin(t * 8.5) : 0); pickles.j.cheek.sy = 1 + c * .03;
       pickles.live(dt, t, { look: state === 'stolen' && !chew ? [.9, -.7] : [clamp((tx - seat.x - w * .45) / (W * .4), -1, 1), clamp((ty - seat.y - seat.h * .25) / (H * .4), -1, 1)], tilt: r + Math.sin(t * .8) * .03 + (held && near < 90 ? .10 : 0), jaw: chew ? .012 + c * .016 : -.004, ears: held ? .3 : 0 });
-      const cut = small ? 78 : 0, K = this.k; gl.enable(gl.SCISSOR_TEST); gl.scissor(0, cut * K, this.c.width, this.c.height); pickles.draw(place(W, H, seat.x - 14, seat.y + 12, seat.h), { flat: [.15, .08, .02, .20], soft: 4 }); pickles.draw(place(W, H, seat.x, seat.y, seat.h)); gl.disable(gl.SCISSOR_TEST);
+      const cut = small ? 106 : 0, K = this.k; gl.enable(gl.SCISSOR_TEST); gl.scissor(0, cut * K, this.c.width, this.c.height); pickles.draw(place(W, H, seat.x - 14, seat.y + 12, seat.h), { flat: [.15, .08, .02, .20], soft: 4 }); pickles.draw(place(W, H, seat.x, seat.y, seat.h)); gl.disable(gl.SCISSOR_TEST);
     },
   });
 

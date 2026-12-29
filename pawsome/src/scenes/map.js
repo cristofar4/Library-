@@ -46,7 +46,7 @@ export function map() {
   /* ---------- camera ---------- */
   const proj = (X, Y, Z = 0) => { const D = 2.1 * W / cam.s.x, cx = Math.cos(rx.x), sx = Math.sin(rx.x), cy = Math.cos(ry.x), sy = Math.sin(ry.x), qx = X - cam.x.x, qy = Y - cam.y.x, y1 = qy * cx - Z * sx, z1 = qy * sx + Z * cx, x2 = qx * cy + z1 * sy, z2 = -qx * sy + z1 * cy, w = (D - z2) / D; return [M.ox + x2 * cam.s.x / w, M.oy - y1 * cam.s.x / w]; };
   const unproj = (px, py) => { let X = cam.x.x + (px - M.ox) / cam.s.x, Y = cam.y.x - (py - M.oy) / cam.s.x; for (let i = 0; i < 4; i++) { const [a, b] = proj(X, Y); X += (px - a) / cam.s.x; Y -= (py - b) / cam.s.x; } return [X, Y]; };
-  function layout(w, h) { W = w; H = h; small = w <= 900; const top = $('.map-head').offsetTop + $('.map-head').offsetHeight + (small ? 8 : 6), bot = h - (small ? 146 : 150); M = { top, bot, ox: w / 2, oy: (top + bot) / 2, fit: small ? (bot - top) / 4750 * 1.13 : Math.min(w * .985 / 11150, (bot - top) / 4780) }; aim(true); }
+  function layout(w, h) { W = w; H = h; small = w <= 900; const top = $('.map-head').offsetTop + $('.map-head').offsetHeight + (small ? 30 : 6), bot = h - (small ? 146 : 150); M = { top, bot, ox: w / 2, oy: (top + bot) / 2, fit: small ? (bot - top) / 4750 * 1.13 : Math.min(w * .985 / 11150, (bot - top) / 4780) }; aim(true); }
   function aim(now) { box.classList.toggle('zoomed', !!open); let x = 60, y = 395, s = M.fit; if (open) { const c = open.c; s = small ? M.fit * 1.30 : M.fit * 1.34; x = small ? c.cx : lerp(60, c.cx, .72); const lift = small ? (M.oy - (M.top + (M.bot - M.top) * .62)) / s : -70; y = small ? c.cy - lift * -1 : lerp(395, c.cy, .62) + 90; if (small) y = c.cy + ((M.top + 212) - M.oy) / s; } else if (small) x = cam.x.to; cam.x.to = x; cam.y.to = y; cam.s.to = s; if (now && !open) { cam.x.set(x); cam.y.set(y); cam.s.set(s); } }
 
   /* ---------- dogs ---------- */
@@ -74,7 +74,7 @@ export function map() {
   function show(b) { open = b; aim(); b.K.to = 1; b.K.v = 6; b.e.classList.add('big'); breeds.forEach(o => { if (o !== b && o.home) { o.K.to = small ? .30 : .32; o.e.classList.remove('big'); } }); card.querySelector('.hc-w').innerHTML = b.where[0].toUpperCase() + b.where.slice(1); card.querySelector('h3').innerHTML = b.who; card.querySelector('.hc-t').innerHTML = b.text; card.classList.add('show'); sound('bark', 180 + 240 * (1.1 - b.tall)); }
   function shut() { if (!open) return; open.K.to = small ? .30 : .32; open.e.classList.remove('big'); open = null; card.classList.remove('show'); aim(); }
   card.querySelector('button').onclick = shut;
-  function finale() { party = 1; open = null; aim(); label('Everyone&rsquo;s home. You can have your sofa back.', W / 2, M.oy, 6); breeds.forEach((b, i) => setTimeout(() => { b.K.to = .5; b.K.v = 7; b.c.z.v += 1600; sound('yip'); }, i * 90)); bus.emit('allhome'); }
+  function finale() { party = 1; box.classList.add('full'); open = null; aim(); label('Everyone&rsquo;s home. You can have your sofa back.', W / 2, M.oy, 6); breeds.forEach((b, i) => setTimeout(() => { b.K.to = .5; b.K.v = 7; b.c.z.v += 1600; sound('yip'); }, i * 90)); bus.emit('allhome'); }
   const label = (html, x, y, s = 1.6) => { tag.innerHTML = html; tag.classList.add('show'); tagT = s; tag.at = [x, y]; const w = tag.offsetWidth; tag.style.transform = `translate(${clamp(x - w / 2, 10, W - w - 10)}px,${Math.max(M.top - 30, y)}px)`; };
 
   /* ---------- touching the map ---------- */
