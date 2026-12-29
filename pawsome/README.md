@@ -6,6 +6,7 @@ Dogs, taken seriously. A one-page website where every section is a working tool,
 | --- | --- |
 | Menu | One thin line, the leash, with a steel tag that hangs from it. Pull the tag along the line to move through the page. |
 | Start | Tank, Head of Security, in a studio. The light follows your hand. Take his portrait and keep it. |
+| Edit | A 34 second film with its own music. Push the plug into the wall and it starts, pull it out and it stops. The cord shows how far it is. |
 | Chat | Fourteen dogs in one group chat. Type anything and somebody will answer it. |
 | Vision | What your dog sees. Pull a line across a lawn, a market or your own photo: your eyes on the left, his on the right. |
 | Food | Can he eat that? Turn the wheel or type a food. The page itself is the answer. |
@@ -44,6 +45,7 @@ Plain JavaScript and WebGL2, built with Vite. The only library in the page is Le
 
 - The dogs are photographs. Each one is cut out, laid over a mesh and given joints, so the head turns, the jaw opens and the eyes look at you. Tank also has a relief map, so a lamp can move around him.
 - Dog vision is calculated for two kinds of colour cone, with less sharpness. The score under it is the colour difference between ball and lawn (CIEDE2000).
+- The edit is drawn by code, frame by frame: photographs of real dogs, lit again, and a vacuum cleaner modelled in 3D. Every close-up in it is a part of that vacuum cleaner. The music is made by code too, and its lead sound is the motor.
 - The record writes the song: its angle is the time, so if you slow it down or turn it back, the dogs follow. The barks are one small sound file, made by code and tuned note by note.
 - A scene loads when you get close to it, stops when it is off the screen, and draws fewer pixels on a slow phone.
 - With "reduce motion" turned on, nothing moves by itself.

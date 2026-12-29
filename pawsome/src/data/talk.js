@@ -33,9 +33,13 @@ export const edit = [
     [['tank', 'Present.'], ['noodle', 'he answered from under the bed'], ['tank', 'I’m checking the bed.']],
   ]],
   ['edit', /\bedits?\b|\b(the|this|that|your|ur)\s+(video|film|movie|clip|trailer)\b|\bthe drop\b/i, [
-    [['walnut', 'I did the sound. Wait for the drop.'], ['tank', 'I did my own stunts.'], ['doug', 'He did one stunt. He left.']],
-    [['doug', 'Fourteen dogs, one take.'], ['noodle', 'i was in it. you blinked'], ['pickles', 'Watch the line. It’s a leash. It was always a leash.']],
-    [['hank', 'My good side is at second nine.'], ['tank', 'Skip the part near the end.'], ['radar', 'the VACUUM part']],
+    [['walnut', 'I did the sound. The low note is the vacuum itself.'], ['tank', 'Don’t play it near me.'], ['doug', 'He heard it through two doors.']],
+    [['doug', 'Five dogs said it wasn’t them. One of them was lying.'], ['tank', 'We may never know which one.'], ['radar', 'WE KNOW WHICH ONE']],
+    [['hank', 'I’m not in it. That’s the only mistake in it.'], ['tank', 'Skip the part with the sofa.'], ['olive', 'The part with the sofa is the best part.']],
+  ]],
+  ['cast', /\b(bruno|kaiser)\b|\bwho\b.{0,12}\b(wolf|ice)\b(?!\s*-?\s*cream)/i, [
+    [['doug', 'Bruno, Kaiser, Wolf and Ice. Night shift. They don’t talk much.'], ['tank', 'Two words each. I trained them.']],
+    [['tank', 'My team. Nobody on my team is scared.'], ['radar', 'bruno is sitting in the car. with the doors locked'], ['tank', 'He is guarding the car.']],
   ]],
 ];
 
@@ -231,7 +235,7 @@ export const talk = [
     [['doug', 'Only into meetings.'], ['tank', 'Officially, yes.'], ['cloud', 'he bit a cushion once and said sorry to it']],
   ]],
   ['breed', /\b(which|what)\b.{0,30}\b(breed|dog)\b.{0,30}\b(get|buy|adopt|best|for me|choose|should)|\bbest (dog|breed)/i, [
-    [['doug', 'Depends on your day, your stairs and your sofa. Further up this page there’s a finder. It asks better questions than I do.'], ['bingo', 'And check the shelter first. Fine dogs dey there.']],
+    [['doug', 'Depends on your day, your stairs and your sofa. How far do you walk when it rains? Be honest, he will be.'], ['bingo', 'And check the shelter first. Fine dogs dey there.']],
   ]],
   ['adopt', /\badopt|\bget a (dog|puppy)|\bwant a (dog|puppy)|\bbuy a (dog|puppy)/i, [
     [['bingo', 'Look for shelter dog first. We dey loyal, we no dey form.'], ['doug', 'It’s ten to fifteen years. Read that twice. Then yes.']],

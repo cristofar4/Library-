@@ -43,6 +43,8 @@ export function chat() {
   }
   const nice = { cheese: ['olive', 'Lock the fridge.'], squirrel: ['miso', 'DID SOMEONE SAY SQUIRREL'], vacuum: ['radar', 'We do not speak of it.'], hats: ['radar', 'Finally. Somebody who gets it.'], bath: ['cloud', 'nobody told me there were baths'] };
   bus.on('hired', ({ name, job, weak }) => { met = name; clear(); push([['', `Hank added ${name}`], ['hank', `New ${job}. Be nice.`], ['biscuit', `hello ${name} i love you`], nice[weak], ['doug', 'Number 15 already? Who is paying for this?']].filter(Boolean)); });
+  bus.on('ask', t => { goTo(phone, -90); setTimeout(() => send(t), calm ? 120 : 950); });
+  bus.on('watched', () => { clear(); push([['radar', 'THEY WATCHED IT. TO THE END'], ['tank', 'And?'], ['doug', 'And we all saw the ears.'], ['tank', 'Those could be anyone’s ears.']]); });
   form.addEventListener('submit', e => { e.preventDefault(); send(inp.value); }); tips.addEventListener('click', e => { const b = e.target.closest('button'); if (b) send(b.textContent); });
   // suggestions: a used one makes room for the next
   let nextTip = 0; const tip = () => { if (nextTip >= chips.length) return; const b = el('button', nextTip > 4 ? 'new' : ''); b.type = 'button'; b.textContent = chips[nextTip++]; tips.append(b); }, used = t => { const b = $$('button', tips).find(b => b.textContent === t); if (b) { b.remove(); tips.scrollTo({ left: 0, behavior: 'smooth' }); tip(); } }; for (let i = 0; i < 5; i++) tip();
